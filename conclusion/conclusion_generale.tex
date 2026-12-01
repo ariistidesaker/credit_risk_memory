@@ -1,0 +1,62 @@
+%==============================================================================
+%  CONCLUSION GÉNÉRALE
+%  Sections « résultats », « contributions », « limites » et « perspectives » :
+%  à rédiger à partir des résultats du chapitre 7.
+%==============================================================================
+\chapitreNonNumerote{Conclusion générale}
+\label{chap:conclusion}
+
+\sectionNonNumerotee{Rappel de la problématique et des objectifs}
+
+Ce mémoire est parti d'un double constat. D'une part, l'évaluation du
+risque de crédit repose principalement sur des données financières
+structurées, alors qu'une part importante de l'information utile, celle
+des rapports, des notes de conjoncture et des publications sectorielles,
+est exprimée sous forme textuelle et reste peu exploitée. D'autre part,
+les modèles de scoring estiment un risque à un instant donné, sans
+représenter les décisions successives de gestion ni leurs conséquences sur
+l'évolution de l'emprunteur. La question de recherche était donc de
+savoir comment la combinaison des Large Language Models, utilisés pour
+extraire des signaux qualitatifs, et du Deep Reinforcement Learning
+pouvait contribuer à une modélisation plus complète et dynamique du risque
+de crédit. L'objectif général consistait à concevoir, développer et
+évaluer une approche multimodale associant un Frozen LLM, une fusion des
+données structurées et textuelles et un agent PPO chargé d'apprendre une
+politique de gestion adaptative.
+
+\sectionNonNumerotee{Synthèse de la démarche méthodologique}
+
+La démarche s'est déroulée en trois temps. La première partie a établi
+les fondements de l'étude : les limites des approches traditionnelles du
+credit scoring, puis l'état de l'art des modèles de langage, de
+l'apprentissage par renforcement profond et des approches multimodales,
+qui a fait apparaître l'absence d'une articulation entre représentation
+multimodale et décision séquentielle dans le suivi du risque de crédit.
+
+La deuxième partie a conçu le système. Une architecture en six modules
+sépare la représentation de l'information de la décision et repose sur un
+traitement entièrement local, compatible avec les exigences de
+confidentialité du secteur financier. Le module Frozen LLM transforme les
+documents en embeddings et en signaux qualitatifs quantifiés, rattachés à
+leurs passages sources et à leurs dates de disponibilité. La gestion du
+risque a été formulée comme un processus décisionnel de Markov, avec un
+état multimodal, cinq actions de suivi soumises à un masque d'éligibilité,
+une récompense fondée sur les coûts et un simulateur calibré sur les
+données. L'agent PPO, de structure Actor-Critic, y apprend sa politique.
+
+La troisième partie a mis en œuvre ce système avec Python, PyTorch,
+Gymnasium et TorchRL, puis l'a évalué selon un protocole qui compare
+l'agent proposé à six stratégies de référence, chacune conçue pour isoler
+l'apport d'un composant et tester une hypothèse de recherche.
+
+\sectionNonNumerotee{Présentation des principaux résultats}
+\afaire{principaux résultats, à rédiger à partir du chapitre 7}
+
+\sectionNonNumerotee{Contributions scientifiques et techniques}
+\afaire{contributions, à préciser selon les résultats obtenus}
+
+\sectionNonNumerotee{Limites du travail}
+\afaire{limites}
+
+\sectionNonNumerotee{Perspectives de recherche}
+\afaire{perspectives}

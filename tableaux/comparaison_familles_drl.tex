@@ -1,0 +1,56 @@
+
+% ============================================================
+% TABLEAU : COMPARAISON DES FAMILLES DE METHODES DRL
+% Fichier : tableaux/comparaison_familles_drl.tex
+% ============================================================
+
+\begin{table}[htbp]
+    \centering
+    \caption{Comparaison des principales familles de méthodes
+    du Deep Reinforcement Learning}
+    \label{tab:comparaison_familles_drl}
+
+    \renewcommand{\arraystretch}{1.4}
+    \small
+
+    \begin{tabular}{|p{2.7cm}|p{3.8cm}|p{3.4cm}|p{4cm}|}
+        \hline
+        \textbf{Famille} &
+        \textbf{Principe} &
+        \textbf{Exemples} &
+        \textbf{Caractéristiques} \\
+        \hline
+
+        Value-Based &
+        Apprentissage d'une fonction de valeur
+        permettant de comparer les actions. &
+        DQN &
+        Adaptée notamment aux espaces d'actions
+        discrets. \\
+        \hline
+
+        Policy-Based &
+        Optimisation directe d'une politique
+        de décision paramétrée. &
+        REINFORCE &
+        Permet de représenter directement
+        des politiques stochastiques. \\
+        \hline
+
+        Actor-Critic &
+        Combinaison d'un réseau de politique
+        et d'un réseau d'estimation de valeur. &
+        A2C, A3C, DDPG, PPO &
+        Associe sélection des actions et
+        évaluation des états ou actions. \\
+        \hline
+    \end{tabular}
+
+    \vspace{0.2cm}
+    \parbox{0.95\textwidth}{
+        \footnotesize
+        \textit{Source :} Élaboration personnelle à partir
+        des travaux de Mnih et al. (2015), Lillicrap et al.
+        (2015) et Schulman et al. (2017).
+    }
+\end{table}

@@ -1,0 +1,97 @@
+
+% ============================================================
+% FIGURE : MATRICE DES SIGNAUX QUALITATIFS ET CONTEXTUELS
+% Fichier : figures/partie1/matrice_signaux_qualitatifs.tex
+% Disposition : matrice 2 x 2
+% ============================================================
+
+\begin{figure}[htbp]
+    \centering
+    \resizebox{0.95\textwidth}{!}{%
+    \begin{tikzpicture}[
+        >=Stealth,
+        cell/.style={
+            rectangle,
+            rounded corners=3pt,
+            draw=black!65,
+            thick,
+            minimum width=5.4cm,
+            minimum height=2.5cm,
+            text width=4.8cm,
+            align=center,
+            font=\small
+        },
+        heading/.style={
+            font=\bfseries,
+            align=center
+        },
+        axis/.style={
+            -{Stealth[length=3mm]},
+            thick,
+            draw=black!75
+        }
+    ]
+
+    % Quadrant supérieur gauche
+    \node[cell, fill=blue!7] (q1) at (0,3)
+    {
+        \textbf{Informations internes sur l'emprunteur}\\[3pt]
+        Rapports de suivi\\
+        Observations des chargés de clientèle\\
+        Comptes rendus d'entretien
+    };
+
+    % Quadrant supérieur droit
+    \node[cell, fill=green!8] (q2) at (6,3)
+    {
+        \textbf{Informations externes sur l'emprunteur}\\[3pt]
+        Articles de presse\\
+        Publications de l'entreprise\\
+        Rapports publics et annonces officielles
+    };
+
+    % Quadrant inférieur gauche
+    \node[cell, fill=orange!10] (q3) at (0,0)
+    {
+        \textbf{Informations internes sur l'environnement}\\[3pt]
+        Analyses sectorielles internes\\
+        Notes de conjoncture\\
+        Synthèses économiques de l'établissement
+    };
+
+    % Quadrant inférieur droit
+    \node[cell, fill=purple!7] (q4) at (6,0)
+    {
+        \textbf{Informations externes sur l'environnement}\\[3pt]
+        Indicateurs macroéconomiques\\
+        Rapports sectoriels\\
+        Actualités économiques et réglementaires
+    };
+
+    % Titres des axes
+    \node[heading] at (3,5.15)
+        {OBJET DE L'INFORMATION};
+
+    \node[heading] at (0,4.55)
+        {Emprunteur};
+
+    \node[heading] at (6,4.55)
+        {Environnement};
+
+    % Axe horizontal : origine
+    \draw[axis] (-3.2,-1.75) -- (9.2,-1.75)
+        node[midway, below=5pt, font=\bfseries]
+        {ORIGINE DE L'INFORMATION};
+
+    \node[heading] at (0,-1.15) {Interne};
+    \node[heading] at (6,-1.15) {Externe};
+
+    % Séparation visuelle
+    \draw[dashed, gray] (3,-0.9) -- (3,4.3);
+    \draw[dashed, gray] (-2.8,1.5) -- (8.8,1.5);
+
+    \end{tikzpicture}%
+    }
+    \caption{Classification des signaux qualitatifs et contextuels selon leur origine et leur objet}
+    \label{fig:ch1-matrice-signaux-qualitatifs}
+\end{figure}

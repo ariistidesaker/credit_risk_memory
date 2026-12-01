@@ -1,0 +1,60 @@
+
+% ============================================================
+% TABLEAU : EXEMPLES DE FAMILLES DE MODELES DE LANGAGE
+% Fichier : tableaux/familles_llm_accessibles.tex
+% ============================================================
+
+\begin{table}[htbp]
+    \centering
+    \caption{Exemples de familles de modèles de langage à poids accessibles}
+    \label{tab:familles_llm_accessibles}
+
+    \renewcommand{\arraystretch}{1.4}
+    \small
+
+    \begin{tabular}{|p{2.2cm}|p{2.5cm}|p{3.2cm}|p{5cm}|}
+        \hline
+        \textbf{Famille} &
+        \textbf{Organisation} &
+        \textbf{Publication représentative} &
+        \textbf{Caractéristiques principales} \\
+        \hline
+
+        LLaMA 2 &
+        Meta &
+        Touvron et al. (2023) &
+        Modèles pré-entraînés et variantes adaptées au dialogue.
+        Plusieurs tailles de modèles sont proposées. \\
+        \hline
+
+        Mistral 7B &
+        Mistral AI &
+        Jiang et al. (2023) &
+        Modèle compact utilisant notamment l'attention à
+        fenêtres glissantes et l'attention à requêtes groupées. \\
+        \hline
+
+        Qwen2 &
+        Alibaba &
+        Yang et al. (2024) &
+        Famille diversifiée comprenant des modèles denses et
+        des modèles à mélange d'experts, avec des capacités
+        multilingues. \\
+        \hline
+
+        Gemma &
+        Google &
+        Gemma Team (2024) &
+        Famille de modèles de différentes tailles, comprenant
+        des versions pré-entraînées et adaptées. \\
+        \hline
+    \end{tabular}
+
+    \vspace{0.2cm}
+    \parbox{0.95\textwidth}{
+        \footnotesize
+        \textit{Source :} Élaboration personnelle à partir des
+        publications de Touvron et al. (2023), Jiang et al. (2023),
+        Yang et al. (2024) et Gemma Team (2024).
+    }
+\end{table}

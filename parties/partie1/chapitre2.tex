@@ -1,0 +1,793 @@
+%==============================================================================
+%  CHAPITRE 2 : État de l'art — LLM, Deep Learning et Reinforcement Learning
+%  Version condensée (objectif : environ 28 pages)
+%==============================================================================
+\chapter{État de l'art : LLM, Deep Learning et Reinforcement Learning}
+\label{chap:etat-art}
+
+Ce chapitre présente les fondements théoriques et les travaux scientifiques
+sur lesquels repose l'approche proposée. Il aborde d'abord le Deep
+Learning, le traitement automatique du langage naturel et l'architecture
+Transformer, qui conduisent aux Large Language Models (LLM), aux modèles
+open-source et à leur exploitation en mode gelé (\textit{Frozen LLM}). Il
+présente ensuite l'apprentissage par renforcement, son extension profonde
+et les principaux algorithmes, dont Proximal Policy Optimization (PPO).
+Il se termine par une synthèse des travaux connexes, des approches
+multimodales en finance et des lacunes de recherche qui fondent le
+positionnement de ce mémoire.
+
+%------------------------------------------------------------------------------
+\section{Fondements du Deep Learning}
+\label{sec:ch2-dl}
+
+Le Deep Learning est une branche du Machine Learning fondée sur des
+réseaux de neurones artificiels comportant plusieurs couches de
+traitement. Sa caractéristique essentielle est l'apprentissage
+automatique de représentations hiérarchiques : chaque couche transforme
+la représentation produite par la précédente, ce qui permet d'extraire
+des caractéristiques de plus en plus abstraites sans les définir
+manuellement \parencite{LeCun2015,Goodfellow2016}. Un réseau profond
+s'écrit comme une composition de fonctions paramétrées :
+
+\begin{equation}
+    \hat{y} = f_{\theta}(x)
+    = f^{(L)}_{\theta_L}\!\left(f^{(L-1)}_{\theta_{L-1}}\!\left(\cdots f^{(1)}_{\theta_1}(x)\right)\right)
+\end{equation}
+
+où $x$ désigne l'entrée, $L$ le nombre de couches et $\theta_l$ les
+paramètres de la couche $l$. L'unité élémentaire est le neurone
+artificiel, qui calcule une combinaison linéaire de ses entrées
+$z = \sum_i w_i x_i + b$, puis lui applique une fonction d'activation non
+linéaire $\varphi$, par exemple $\operatorname{ReLU}(z) = \max(0,z)$.
+
+L'apprentissage consiste à ajuster les paramètres pour minimiser une
+fonction de perte. Pour une tâche de classification binaire comme la
+prédiction du défaut, on utilise généralement l'entropie croisée binaire :
+
+\begin{equation}
+    \mathcal{L} = -\frac{1}{N}\sum_{i=1}^{N}
+    \left[y_i\log(\hat{y}_i) + (1-y_i)\log(1-\hat{y}_i)\right]
+\end{equation}
+
+Les gradients de cette perte sont calculés par rétropropagation, puis
+utilisés par un algorithme d'optimisation (descente de gradient
+stochastique, Adam) selon la règle
+$\theta_{t+1} = \theta_t - \eta\,\nabla_{\theta}\mathcal{L}(\theta_t)$, où
+$\eta$ est le taux d'apprentissage. Le surapprentissage est limité par la
+régularisation, le \textit{dropout} et l'arrêt anticipé sur un ensemble de
+validation.
+
+Plusieurs familles d'architectures répondent à des structures de données
+différentes : les réseaux entièrement connectés (MLP) pour les données
+tabulaires, les réseaux convolutifs (CNN) pour les images, les réseaux
+récurrents (RNN, LSTM, GRU) pour les séquences, et les Transformers,
+fondés sur l'attention, qui dominent aujourd'hui le traitement du
+langage. Dans ce mémoire, le Deep Learning intervient à deux niveaux : il
+fonde les modèles de langage utilisés pour exploiter les documents et
+fournit les approximateurs de fonctions de l'agent de renforcement.
+
+%------------------------------------------------------------------------------
+\section{Traitement automatique du langage naturel (NLP)}
+\label{sec:ch2-nlp}
+
+Le traitement automatique du langage naturel (\textit{Natural Language
+Processing}, NLP) regroupe les méthodes qui permettent aux systèmes
+informatiques d'analyser et d'exploiter des textes en langage humain
+\parencite{JurafskyMartin2026}. La difficulté tient à la variabilité de la
+langue : un même concept s'exprime de plusieurs manières, et un même
+terme change de sens selon le contexte.
+
+Les textes font d'abord l'objet d'un prétraitement : nettoyage,
+segmentation en phrases, tokenisation en mots ou sous-mots, normalisation
+et, selon les méthodes, lemmatisation. Ce prétraitement doit être adapté
+à la tâche. Dans les documents financiers, les négations, les nombres,
+les dates et les unités monétaires sont souvent déterminants :
+supprimer la négation de « l'entreprise n'est pas rentable » inverse le
+sens de la phrase.
+
+Les textes doivent ensuite être convertis en vecteurs numériques. Les
+premières représentations reposent sur le comptage des mots
+(\textit{Bag of Words}) ou sur leur pondération TF-IDF, qui valorise les
+termes fréquents dans un document mais rares dans le corpus. Ces
+représentations ignorent l'ordre des mots et leurs relations sémantiques.
+Les \textit{embeddings} appris, comme Word2Vec \parencite{Mikolov2013} ou
+GloVe \parencite{Pennington2014}, associent à chaque mot un vecteur dense
+qui capte certaines proximités de sens. Ils restent toutefois statiques :
+un mot reçoit le même vecteur quel que soit son contexte.
+
+Les principales tâches du NLP (classification de documents,
+reconnaissance d'entités nommées, extraction d'informations, analyse de
+tonalité, recherche d'information) présentent des difficultés
+particulières en finance : vocabulaire technique, formulations ambiguës
+et chiffres dont l'interprétation dépend du contexte.
+\textcite{LoughranMcDonald2011} ont ainsi montré que les dictionnaires
+généraux de sentiment interprètent mal de nombreux termes financiers. Ces
+limites motivent le recours à des représentations contextuelles, rendues
+possibles par l'architecture Transformer.
+
+%------------------------------------------------------------------------------
+\section{Architecture Transformer et modèles de langage}
+\label{sec:ch2-transformer}
+
+Proposé par \textcite{Vaswani2017}, le Transformer abandonne la
+récurrence au profit de mécanismes d'attention. Il traite tous les tokens
+d'une séquence en parallèle et relie directement des éléments éloignés,
+ce qui facilite l'entraînement de modèles de grande taille. Le texte est
+d'abord découpé en tokens, chacun associé à un vecteur d'embedding auquel
+est ajouté un encodage de sa position dans la séquence.
+
+Le mécanisme central est l'attention par produit scalaire normalisé. Les
+représentations d'entrée sont projetées en trois matrices : les requêtes
+$Q$, les clés $K$ et les valeurs $V$. La sortie s'écrit :
+
+\begin{equation}
+    \operatorname{Attention}(Q,K,V)
+    = \operatorname{softmax}\!\left(\frac{QK^{\top}}{\sqrt{d_k}}\right)V
+    \label{eq:ch2-attention}
+\end{equation}
+
+où $d_k$ est la dimension des clés. Le produit $QK^{\top}$ mesure la
+similarité entre tokens ; la fonction softmax la convertit en poids qui
+pondèrent les valeurs. Chaque token obtient ainsi une représentation qui
+dépend de tout son contexte. L'attention multi-têtes exécute plusieurs
+attentions en parallèle sur des projections différentes, puis concatène
+leurs sorties, afin de capter plusieurs types de relations.
+
+Comme le montre la figure~\ref{fig:architecture_transformer},
+l'architecture originale comprend un encodeur et un décodeur, chacun
+formé de couches empilées associant attention, réseau feed-forward,
+connexions résiduelles et normalisation. Le décodeur utilise une attention
+masquée, qui l'empêche de voir les tokens futurs, et une attention croisée
+sur les sorties de l'encodeur.
+
+\input{figures/partie1/architecture_transformer}
+
+Trois familles de modèles en découlent. Les modèles \textbf{encodeur
+seul}, comme BERT \parencite{Devlin2019}, produisent des représentations
+bidirectionnelles adaptées à la compréhension de textes. Les modèles
+\textbf{décodeur seul}, comme la famille GPT \parencite{Brown2020},
+génèrent le texte de manière autorégressive. Les modèles
+\textbf{encodeur-décodeur}, comme T5 \parencite{Raffel2020}, formulent
+chaque tâche comme une transformation de texte en texte. Le Transformer
+présente néanmoins des limites : un coût d'attention quadratique en la
+longueur de la séquence, une fenêtre de contexte bornée qui impose de
+segmenter les longs documents, et des besoins importants en calcul.
+
+%------------------------------------------------------------------------------
+\section{Les Large Language Models (LLM)}
+\label{sec:ch2-llm}
+
+Les Large Language Models sont des modèles de langage neuronaux, fondés
+sur le Transformer, dotés de milliards de paramètres et entraînés sur de
+très grands corpus \parencite{Minaee2024}. Ils prolongent une longue
+évolution : les modèles statistiques $n$-grammes estimaient la probabilité
+d'un mot à partir des quelques mots précédents ; les réseaux de neurones
+ont ensuite introduit des représentations distribuées ; le Transformer a
+enfin permis de pré-entraîner des modèles de très grande taille,
+réutilisables pour de nombreuses tâches \parencite{Devlin2019,Raffel2020}.
+La notion de LLM ne renvoie donc ni à une architecture unique ni à un
+seuil précis de paramètres, mais à une échelle d'entraînement et à une
+polyvalence. Un modèle autorégressif estime la probabilité d'une séquence
+en la décomposant token par token :
+
+\begin{equation}
+    P(x_1,\ldots,x_n) = \prod_{t=1}^{n} P(x_t \mid x_1,\ldots,x_{t-1})
+\end{equation}
+
+\paragraph{Pré-entraînement.}
+Les LLM sont pré-entraînés de manière auto-supervisée : le texte fournit
+lui-même le signal d'apprentissage, sous la forme de la prédiction du
+token suivant ou de la reconstruction de tokens masqués. Les lois de mise
+à l'échelle montrent que la performance progresse régulièrement avec le
+nombre de paramètres, le volume de données et le calcul
+\parencite{Kaplan2020}, à condition d'équilibrer la taille du modèle et
+le volume de données d'entraînement \parencite{Hoffmann2022}.
+
+\paragraph{Adaptation.}
+Un modèle pré-entraîné peut être adapté par \textit{fine-tuning} supervisé
+sur une tâche spécifique, par \textit{instruction tuning} pour mieux
+suivre des consignes, ou par alignement sur les préférences humaines
+(\textit{Reinforcement Learning from Human Feedback}, RLHF)
+\parencite{Ouyang2022}. Dans le RLHF, l'apprentissage par renforcement
+sert à ajuster le modèle de langage lui-même. Dans ce mémoire, il sert à
+apprendre une politique de gestion du crédit : les deux usages ne doivent
+pas être confondus.
+
+\paragraph{Prompting et apprentissage en contexte.}
+Sans modifier leurs paramètres, les LLM peuvent exécuter une tâche à
+partir d'une instruction seule (\textit{zero-shot}) ou de quelques exemples
+fournis dans le prompt (\textit{few-shot}) \parencite{Brown2020}. Cette
+capacité dépend de la qualité des instructions, du choix des exemples et
+de la longueur du contexte disponible.
+
+\paragraph{Applications et limites en finance.}
+Les LLM peuvent résumer des rapports, classer des documents, extraire des
+entités et des montants, ou repérer des éléments qualitatifs liés à la
+situation d'un emprunteur. Leur usage comporte cependant des risques :
+les hallucinations, c'est-à-dire des informations plausibles mais fausses
+; les biais hérités des données d'entraînement ; un coût de calcul élevé
+; les enjeux de confidentialité lorsque des documents sont transmis à des
+services externes ; et la perte d'information lorsque des documents trop
+longs doivent être segmentés. Ces risques imposent de vérifier les
+sorties, de conserver les passages sources et de valider les valeurs
+extraites. Dans le système proposé, le LLM est donc cantonné à la
+transformation des textes en représentations et en signaux : il ne prend
+aucune décision de crédit.
+
+%------------------------------------------------------------------------------
+\section{Les modèles de langage open-source}
+\label{sec:ch2-open-source}
+
+Les modèles open-source, contrairement aux modèles propriétaires
+accessibles par API, rendent disponibles tout ou partie de leurs
+composants. Il faut cependant distinguer un modèle véritablement
+open-source, au sens de l'Open Source Initiative, qui exige l'accès au
+code, aux paramètres et à des informations suffisantes sur les données
+d'entraînement \parencite{OSI2024}, d'un modèle simplement « à poids
+ouverts » (\textit{open-weight}), dont seuls les paramètres sont publiés.
+
+Plusieurs familles dominent l'offre de modèles accessibles : LLaMA, de
+Meta \parencite{Touvron2023} ; Mistral, qui recourt à l'attention à fenêtre
+glissante et à l'attention à requêtes groupées pour réduire le coût
+d'inférence \parencite{Jiang2023} ; Qwen, d'Alibaba, aux capacités
+multilingues étendues \parencite{Yang2024} ; et Gemma, de Google
+\parencite{Gemma2024}. Leurs licences, leurs tailles et leurs performances
+varient sensiblement (tableau~\ref{tab:familles_llm_accessibles}).
+
+\input{tableaux/familles_llm_accessibles}
+
+Leur principal intérêt pour une application financière est le
+déploiement local, qui permet de maîtriser les flux de données et de ne
+pas transmettre de documents confidentiels à des tiers. La quantification,
+qui représente les paramètres avec une précision réduite, rend possible
+l'inférence sur du matériel modeste, au prix d'une possible dégradation
+des performances. Le choix d'un modèle repose ainsi sur ses capacités
+dans la langue et le vocabulaire des documents, sa fenêtre de contexte,
+ses besoins matériels, sa licence et la reproductibilité des résultats.
+Ces critères guideront la sélection du modèle au
+chapitre~\ref{chap:frozen-llm}.
+
+%------------------------------------------------------------------------------
+\section{Les Frozen LLM et l'extraction de représentations sémantiques}
+\label{sec:ch2-frozen}
+
+Un \textit{Frozen LLM} est un modèle pré-entraîné dont les paramètres
+restent fixes pendant son utilisation : les données traversent le réseau
+sans mise à jour des poids par rétropropagation. Cette stratégie se
+distingue du fine-tuning, qui modifie tout ou partie des paramètres. Elle
+permet d'exploiter les capacités linguistiques acquises lors du
+pré-entraînement sans réentraînement coûteux ni corpus annoté de grande
+taille. Deux mécanismes d'exploitation sont possibles
+(figure~\ref{fig:exploitation_frozen_llm}).
+
+\input{figures/partie1/exploitation_frozen_llm}
+
+\paragraph{Extraction des représentations internes.}
+Chaque couche $l$ du modèle produit une matrice d'états cachés
+$H^{(l)} = (h_1^{(l)},\ldots,h_n^{(l)})^{\top} \in \mathbb{R}^{n\times d}$,
+où $h_i^{(l)}$ est la représentation contextualisée du token $i$. Pour
+obtenir un vecteur unique par document, on agrège ces états, par exemple
+par moyenne en excluant les tokens de remplissage :
+
+\begin{equation}
+    \mathbf{e}_{\text{doc}} = \frac{1}{n}\sum_{i=1}^{n} h_i^{(l)}
+\end{equation}
+
+ou en retenant la représentation d'un token spécial comme \texttt{[CLS]}.
+La proximité entre deux documents se mesure alors par la similarité
+cosinus
+$\operatorname{sim}(\mathbf{e}_a,\mathbf{e}_b) =
+\mathbf{e}_a^{\top}\mathbf{e}_b / (\|\mathbf{e}_a\|\,\|\mathbf{e}_b\|)$.
+Les modèles spécialisés dans les embeddings de phrases produisent souvent
+de meilleures représentations que les états cachés bruts d'un LLM
+génératif \parencite{Peters2018,Reimers2019} ; le choix de la couche, du
+pooling et du modèle doit donc être évalué expérimentalement.
+
+\paragraph{Extraction guidée par instruction.}
+Le document est soumis au modèle avec une consigne qui précise les
+informations à extraire : tensions de trésorerie, baisse d'activité,
+risques opérationnels, perspectives sectorielles. La réponse est produite
+dans un format structuré, par exemple JSON, et convertie en variables
+qualitatives (favorable, stable, dégradé, critique). Cette stratégie
+produit des informations interprétables, mais elle exige des catégories
+précisément définies, la conservation de la provenance de chaque signal
+(document, date, passage justificatif) et des contrôles contre les
+omissions ou les hallucinations.
+
+Les deux mécanismes peuvent être combinés : le premier fournit des
+vecteurs numériques denses, le second des signaux lisibles par un
+analyste (tableau~\ref{tab:strategies_extraction_frozen_llm}).
+
+\input{tableaux/strategies_extraction_frozen_llm}
+
+Dans les deux cas, les longs documents doivent être découpés en
+segments compatibles avec la fenêtre de contexte (\textit{chunking}), avec
+un léger chevauchement pour ne pas perdre de contexte, puis agrégés au
+niveau du document avec prudence : une moyenne simple peut diluer un
+passage déterminant. L'approche gelée réduit les coûts et facilite la
+reproductibilité, mais ses représentations ne sont pas optimisées pour la
+tâche financière, et ses sorties peuvent contenir des erreurs. Dans le
+système proposé, le Frozen LLM intervient en amont : il fournit au module
+de fusion des représentations et des signaux, sans jamais prendre la
+décision de gestion.
+
+%------------------------------------------------------------------------------
+\section{Fondements de l'apprentissage par renforcement}
+\label{sec:ch2-rl}
+
+\subsection{Définition et principes du Reinforcement Learning}
+
+L'apprentissage par renforcement (\textit{Reinforcement Learning}, RL) est
+une branche de l'apprentissage automatique dans laquelle un agent apprend
+à décider en interagissant avec un environnement \parencite{sutton2018}.
+Contrairement à l'apprentissage supervisé, qui apprend à partir
+d'exemples étiquetés, le RL apprend à partir des conséquences des
+actions, mesurées par des récompenses. L'objectif n'est pas de produire
+une prédiction correcte, mais une stratégie qui maximise les récompenses
+cumulées sur la durée. Les deux approches sont complémentaires : un modèle
+supervisé peut estimer une probabilité de défaut, tandis qu'un agent de
+RL détermine l'action la plus appropriée compte tenu de l'état observé et
+de ses conséquences futures.
+
+\subsection{Agent, environnement, état, action et récompense}
+
+À chaque instant $t$, l'agent observe l'état $S_t$, choisit une action
+$A_t$ ; l'environnement lui renvoie une récompense $R_{t+1}$ et passe dans
+un nouvel état $S_{t+1}$ (figure~\ref{fig:boucle_apprentissage_renforcement}).
+Le comportement de l'agent est décrit par une \textbf{politique}
+$\pi(a \mid s) = P(A_t = a \mid S_t = s)$. L'agent cherche à maximiser
+le \textbf{retour actualisé} :
+
+\begin{equation}
+    G_t = \sum_{k=0}^{\infty} \gamma^k R_{t+k+1}
+\end{equation}
+
+où le facteur d'actualisation $\gamma \in [0,1]$ règle l'importance des
+récompenses futures. Les \textbf{fonctions de valeur}
+$V^{\pi}(s) = \E_{\pi}[G_t \mid S_t = s]$ et
+$Q^{\pi}(s,a) = \E_{\pi}[G_t \mid S_t = s, A_t = a]$ mesurent le retour
+espéré à partir d'un état, ou d'un couple état-action, en suivant $\pi$.
+
+\input{figures/partie1/boucle_apprentissage_renforcement}
+
+La conception de la récompense est déterminante : une récompense mal
+spécifiée conduit l'agent à des comportements contraires aux objectifs
+réels. L'agent doit aussi arbitrer entre l'\textbf{exploitation} des
+actions qu'il juge les meilleures et l'\textbf{exploration} d'actions
+moins connues. En finance, l'exploration ne peut pas être menée sur des
+décisions réelles : elle doit l'être dans un environnement simulé ou
+historique contrôlé.
+
+\subsection{Processus décisionnel de Markov (MDP)}
+
+Le problème est formalisé par un processus décisionnel de Markov
+$\mathcal{M} = (\Etats, \Actions, P, R, \gamma)$, où $\Etats$ est l'espace
+des états, $\Actions$ celui des actions, $P(s' \mid s,a)$ la probabilité de
+transition, $R$ la fonction de récompense et $\gamma$ le facteur
+d'actualisation. Il repose sur la propriété de Markov :
+
+\begin{equation}
+    P(S_{t+1} \mid S_t, A_t, S_{t-1}, A_{t-1}, \ldots) = P(S_{t+1} \mid S_t, A_t)
+\end{equation}
+
+Cette hypothèse n'est jamais acquise : elle suppose que l'état résume
+toute l'information utile à la prévision de l'évolution. Pour un
+emprunteur, l'état doit donc intégrer sa situation financière courante,
+son historique de remboursement, ses incidents récents et les signaux
+qualitatifs extraits des documents. La définition précise de ces éléments
+pour le problème étudié fait l'objet du chapitre~\ref{chap:drl}.
+
+%------------------------------------------------------------------------------
+\section{Deep Reinforcement Learning}
+\label{sec:ch2-drl}
+
+Les méthodes tabulaires du RL deviennent inapplicables lorsque l'espace
+d'états est vaste ou continu. Le Deep Reinforcement Learning (DRL)
+remplace les tables par des réseaux de neurones qui approximent la
+fonction de valeur, $Q(s,a;\theta) \approx Q^{\pi}(s,a)$, ou directement
+la politique $\pi_{\theta}(a \mid s)$ \parencite{Mnih2015}. Il conserve
+les principes du RL, mais peut traiter des états de grande dimension,
+comme un vecteur combinant des variables financières et des embeddings
+textuels.
+
+Trois familles de méthodes se distinguent. Les méthodes \textbf{fondées
+sur la valeur} apprennent $Q(s,a)$ et choisissent l'action de plus grande
+valeur ; elles conviennent aux actions discrètes. Les méthodes
+\textbf{fondées sur la politique} optimisent directement une politique
+paramétrée ; elles gèrent les politiques stochastiques et les actions
+continues, mais leurs gradients ont une variance élevée. Les méthodes
+\textbf{Actor-Critic} combinent les deux : l'acteur choisit les actions,
+le critique estime leur valeur pour guider l'apprentissage.
+
+Le DRL permet de prendre en compte les conséquences à long terme des
+décisions sans étiquette pour chaque action. Il exige en revanche de
+nombreuses interactions, se montre sensible aux hyperparamètres et à la
+forme de la récompense, produit des politiques difficiles à interpréter,
+et ses performances en simulation ne garantissent pas sa généralisation à
+des situations réelles. Son usage doit donc s'accompagner d'un protocole
+expérimental rigoureux et de comparaisons avec des méthodes de
+référence.
+
+%------------------------------------------------------------------------------
+\section{Algorithmes de Deep Reinforcement Learning}
+\label{sec:ch2-algos}
+
+\subsection{Deep Q-Network (DQN)}
+\label{subsec:ch2-dqn}
+
+DQN \parencite{Mnih2015} approxime la fonction $Q$ par un réseau de
+neurones entraîné à réduire l'écart avec une cible temporelle :
+
+\begin{equation}
+    y_t = r_{t+1} + \gamma \max_{a'} Q(s_{t+1}, a'; \theta^{-}),
+    \qquad
+    \mathcal{L}(\theta) = \E\!\left[\left(y_t - Q(s_t,a_t;\theta)\right)^2\right]
+\end{equation}
+
+Deux mécanismes stabilisent l'apprentissage : la mémoire de rejeu
+(\textit{experience replay}), qui rompt la corrélation entre transitions
+successives, et le réseau cible de paramètres $\theta^{-}$, mis à jour
+moins fréquemment. DQN reste limité aux espaces d'actions discrets.
+
+\subsection{Policy Gradient}
+\label{subsec:ch2-pg}
+
+Les méthodes de gradient de politique maximisent directement le retour
+espéré $J(\theta) = \E_{\tau \sim \pi_\theta}\left[\sum_t \gamma^t r_{t+1}\right]$,
+dont le gradient s'écrit :
+
+\begin{equation}
+    \nabla_{\theta} J(\theta)
+    = \E_{\pi_\theta}\left[\nabla_{\theta}\log \pi_{\theta}(a_t \mid s_t)\, G_t\right]
+\end{equation}
+
+Les actions suivies de retours élevés deviennent plus probables.
+L'algorithme REINFORCE \parencite{Williams1992} applique directement cette
+règle sur des trajectoires complètes. Son estimateur a une variance
+élevée, que l'on réduit en soustrayant une valeur de référence
+(\textit{baseline}) au retour : c'est l'idée à l'origine des méthodes
+Actor-Critic.
+
+\subsection{Actor-Critic}
+\label{subsec:ch2-ac}
+
+Dans les méthodes Actor-Critic, l'acteur représente la politique
+$\pi_{\theta}$ et le critique estime la valeur $V_{\phi}(s)$. L'acteur est
+mis à jour à partir de la fonction d'avantage
+$A(s,a) = Q(s,a) - V(s)$, qui indique si une action fait mieux ou moins
+bien que la moyenne attendue dans l'état considéré. Parmi ces méthodes
+figurent A2C et sa version asynchrone A3C \parencite{Mnih2016}, DDPG,
+adapté aux actions continues \parencite{Lillicrap2015}, et PPO.
+
+\subsection{Proximal Policy Optimization (PPO)}
+\label{subsec:ch2-ppo}
+
+PPO \parencite{Schulman2017} est une méthode Actor-Critic qui limite
+l'ampleur des mises à jour de la politique, une modification trop brutale
+pouvant dégrader les performances. Il s'appuie sur le rapport de
+probabilité entre la nouvelle politique et celle qui a collecté les
+données,
+$r_t(\theta) = \pi_{\theta}(a_t \mid s_t) / \pi_{\theta_{\text{old}}}(a_t \mid s_t)$,
+et maximise l'objectif tronqué :
+
+\begin{equation}
+    L^{\text{CLIP}}(\theta)
+    = \E_t\left[\min\left(r_t(\theta)\hat{A}_t,\;
+      \operatorname{clip}\left(r_t(\theta), 1-\epsilon, 1+\epsilon\right)\hat{A}_t\right)\right]
+    \label{eq:ch2-ppo-clip}
+\end{equation}
+
+où $\epsilon$ (typiquement 0,1 à 0,3) borne l'intervalle de variation
+utile du rapport. Le clipping supprime l'incitation à éloigner la
+politique au-delà de cet intervalle, sans pour autant imposer de
+contrainte stricte sur la distance entre politiques. L'avantage
+$\hat{A}_t$ est généralement estimé par la méthode GAE
+\parencite{Schulman2016}, qui pondère les erreurs de différence temporelle
+$\delta_t = r_{t+1} + \gamma V_{\phi}(s_{t+1}) - V_{\phi}(s_t)$ par
+$(\gamma\lambda)^l$ pour arbitrer entre biais et variance
+(annexe~\ref{annexe:A}). L'objectif complet ajoute une perte sur la
+fonction de valeur et un bonus d'entropie favorisant l'exploration :
+$L(\theta,\phi) = L^{\text{CLIP}}(\theta) - c_v L^{\text{VF}}(\phi)
++ c_e S[\pi_{\theta}]$, où $c_v$ et $c_e$ sont des coefficients de
+pondération.
+
+PPO est une méthode \textit{on-policy} : les données d'une phase
+d'optimisation sont collectées avec la politique courante. Son cycle
+d'apprentissage comporte cinq étapes : (1) collecte de trajectoires avec
+la politique courante ; (2) calcul des retours et des avantages par GAE ;
+(3) optimisation de l'objectif tronqué sur plusieurs époques et
+mini-lots ; (4) mise à jour du critique par régression sur les retours ;
+(5) remplacement de l'ancienne politique par la nouvelle, puis nouvelle
+collecte. La mise en œuvre détaillée de ce cycle pour le problème étudié
+est présentée au chapitre~\ref{chap:drl}.
+
+\subsection{Comparaison et justification du choix de PPO}
+
+Le tableau~\ref{tab:comparaison_algorithmes_drl} résume les
+caractéristiques des algorithmes présentés.
+
+\input{tableaux/comparaison_algorithmes_drl}
+
+PPO est retenu pour quatre raisons. Son architecture Actor-Critic sépare
+le choix des actions de leur évaluation. Son mécanisme de clipping rend
+les mises à jour plus prudentes, ce qui est précieux dans un
+environnement simulé. Il apprend une politique stochastique, utile face à
+des situations financières incertaines. Enfin, il est relativement simple
+à implémenter et à analyser, avec peu d'hyperparamètres critiques (taux
+d'apprentissage, $\epsilon$, $\gamma$, $\lambda$). Ce choix ne préjuge pas
+de sa supériorité : PPO sera comparé expérimentalement à des politiques
+de référence et à un algorithme alternatif adapté à l'espace d'actions
+retenu.
+
+%------------------------------------------------------------------------------
+\section{Synthèse des travaux connexes}
+\label{sec:ch2-travaux}
+
+\subsection{Travaux sur le Credit Scoring}
+\label{subsec:ch2-travaux-scoring}
+
+La littérature sur le credit scoring a progressivement intégré les
+méthodes d'ensemble et les réseaux de neurones, au-delà de la régression
+logistique et des grilles de score \parencite{Lessmann2015}. La revue
+systématique d'\textcite{Ayari2025}, portant sur 63 études publiées entre
+2018 et 2024, confirme la place croissante des méthodes d'ensemble et du
+Deep Learning, mais relève des difficultés persistantes : interprétabilité,
+qualité des données, biais algorithmiques et comparabilité des résultats.
+L'étude de \textcite{Lessmann2015}, qui compare 41 classifieurs sur huit
+jeux de données, montre en outre que les écarts entre méthodes dépendent
+fortement des données et des métriques retenues, ce qui impose des
+protocoles de comparaison rigoureux. Ces travaux visent pour l'essentiel à
+estimer un risque à partir de caractéristiques observées à un instant ou
+sur une période donnés. Certains intègrent des historiques ou des
+variables actualisées, mais aucun ne représente explicitement les
+conséquences séquentielles des actions de gestion : la prédiction du
+risque et l'optimisation d'une suite de décisions restent deux problèmes
+distincts.
+
+\subsection{Travaux sur l'utilisation des LLM en finance}
+\label{subsec:ch2-travaux-llm}
+
+L'analyse textuelle financière est passée des dictionnaires spécialisés
+\parencite{LoughranMcDonald2011} aux représentations contextuelles des
+Transformers. \textcite{Du2025} recensent les applications du NLP en
+finance : analyse de sentiment, narratifs financiers, prévision, gestion
+des risques et conformité. Dans le domaine du crédit,
+\textcite{GolecAlabduljalil2026} analysent 60 études publiées entre 2020
+et 2025 sur les LLM interprétables et soulignent les enjeux de fiabilité,
+de sensibilité aux instructions, de confidentialité et de biais. Ces revues montrent aussi que les performances varient fortement selon le
+modèle utilisé, la formulation des instructions et la qualité des
+documents fournis. Il faut enfin distinguer l'usage d'un LLM pour
+produire directement une évaluation du risque de son usage comme
+extracteur de caractéristiques destinées à un autre modèle. Dans le
+premier cas, le modèle porte la décision et en concentre les risques
+(hallucination, opacité) ; dans le second, il se limite à une étape de
+représentation dont la qualité peut être évaluée séparément. Ce mémoire
+s'inscrit dans la seconde perspective : le Frozen LLM y est un composant
+d'extraction, et ses paramètres restent figés pendant l'apprentissage de
+la politique.
+
+\subsection{Travaux sur le Reinforcement Learning dans la gestion du crédit}
+\label{subsec:ch2-travaux-rl}
+
+\textcite{Herasymovych2019} utilisent le RL pour ajuster dynamiquement le
+seuil d'acceptation d'un modèle de scoring, sur des données simulées et
+sur les données réelles d'un prêteur à la consommation.
+\textcite{CRella2025} abordent le risque de crédit par l'apprentissage en
+ligne sensible aux coûts, en tenant compte du caractère évolutif du
+comportement des clients et du montant des crédits.
+\textcite{JinZhang2026} combinent contrôle optimal stochastique et DRL
+dans un cadre de décision de crédit séquentiel, expérimenté avec PPO sur
+des prêts LendingClub. Ces travaux montrent que le RL peut dépasser les
+décisions fondées sur des seuils fixes, mais que ses résultats dépendent
+fortement de la formulation de l'environnement, des actions et de la
+récompense. Aucun d'eux, en outre, n'intègre de signaux textuels dans
+l'état observé par l'agent : celui-ci repose uniquement sur des variables
+structurées.
+
+Plus largement, ces trois courants posent une même question
+d'évaluation. Une hausse de la récompense cumulée ne garantit ni une
+baisse des défauts ni des décisions plus équitables. Un système complexe
+doit donc être jugé sur plusieurs critères : qualité de prédiction,
+rentabilité ajustée au risque, stabilité de la politique, robustesse aux
+changements de distribution et capacité d'explication. Les exigences de
+confidentialité, de traçabilité et de conformité réglementaire propres au
+secteur financier s'y ajoutent. Le tableau~\ref{tab:synthese_travaux_connexes} récapitule les
+principaux travaux étudiés.
+
+\input{tableaux/synthese_travaux_connexes}
+
+%------------------------------------------------------------------------------
+\section{Approches multimodales pour l'analyse financière}
+\label{sec:ch2-multimodal}
+
+\subsection{Principes fondamentaux de la modélisation multimodale}
+\label{subsec:ch2-mm-principes}
+
+Un système multimodal exploite plusieurs types de données, ou modalités,
+pour une même tâche. \textcite{Baltrusaitis2019} organisent ce domaine
+autour de cinq problèmes : la représentation, la traduction entre
+modalités, l'alignement, la fusion et l'apprentissage conjoint. En
+finance, les deux modalités principales sont les variables structurées et
+les textes. Elles décrivent des dimensions différentes d'une même
+situation : une variable peut signaler une baisse de trésorerie sans en
+donner la cause, qu'un rapport d'activité peut expliquer. Leur
+combinaison soulève toutefois des difficultés d'hétérogénéité (structure
+et dimension différentes), d'alignement temporel (fréquences de mise à
+jour distinctes) et de qualité. L'ajout d'une modalité n'améliore pas
+mécaniquement les performances, et sa contribution doit être mesurée.
+
+\subsection{Fusion des données structurées et textuelles}
+\label{subsec:ch2-mm-fusion}
+
+On distingue trois niveaux de fusion
+(tableau~\ref{tab:comparaison_strategies_fusion}). La \textbf{fusion
+précoce} concatène les caractéristiques des modalités avant le modèle
+final ; simple, elle exige une normalisation soigneuse des échelles et des
+dimensions. La \textbf{fusion intermédiaire} traite chaque modalité dans
+une branche dédiée, puis combine leurs représentations latentes par
+concaténation, projection commune ou attention croisée. La \textbf{fusion
+tardive} combine les prédictions de modèles indépendants ; elle facilite
+l'évaluation de chaque source, mais n'apprend pas leurs interactions.
+L'attention croisée, illustrée par le \textit{Multimodal Transformer} de
+\textcite{Tsai2019Multimodal}, permet de relier des séquences non alignées.
+Une fusion complexe n'est pas forcément plus performante qu'une simple
+concaténation : les stratégies doivent être comparées expérimentalement.
+
+\input{tableaux/comparaison_strategies_fusion}
+
+\subsection{Exploitation conjointe des informations financières et contextuelles}
+\label{subsec:ch2-mm-conjointe}
+
+Formellement, soit $\mathbf{x}_t \in \R^{d_s}$ le vecteur des variables
+financières d'un emprunteur à la période $t$ et
+$\mathbf{z}_t \in \R^{d_l}$ la représentation des documents disponibles à
+cette date, produite par un modèle de langage. La représentation
+multimodale est obtenue par une fonction de fusion :
+
+\begin{equation}
+    \mathbf{h}_t = f_{\text{fusion}}(\mathbf{x}_t, \mathbf{z}_t)
+    \label{eq:ch2-fusion}
+\end{equation}
+
+Dans ce mémoire, $\mathbf{h}_t$ n'est pas seulement l'entrée d'une
+prédiction statique : elle constitue l'état observé par l'agent de DRL à
+chaque période. Les données textuelles ne doivent pas non plus conduire
+systématiquement à réviser le risque à la hausse : leur poids dépend de
+leur fiabilité, de leur date et de leur lien avec la situation de
+l'emprunteur.
+
+\subsection{Travaux existants sur les approches multimodales en finance}
+\label{subsec:ch2-mm-travaux}
+
+Sur le plan méthodologique, la taxonomie de \textcite{Baltrusaitis2019}
+rappelle que la fusion n'est qu'une partie du problème : la qualité des
+représentations et l'alignement des données conditionnent autant le
+résultat. \textcite{Tsai2019Multimodal} montrent, hors du domaine
+financier, que l'attention croisée permet d'intégrer des séquences de
+structures différentes. Dans le domaine du crédit,
+\textcite{Stevenson2021} montrent la valeur des informations textuelles,
+exploitées par apprentissage profond, pour prédire le défaut de petites
+entreprises. \textcite{TsaiWang2017} étudient l'apport de l'information
+qualitative (\textit{soft information}) des rapports financiers à
+l'analyse du risque. \textcite{Tavakoli2025} comparent plusieurs
+architectures de fusion de données numériques et textuelles (CNN,
+réseaux récurrents, BERT ; fusion précoce et intermédiaire, attention
+croisée) pour prédire la notation de crédit des entreprises : la
+combinaison des modalités améliore les résultats, mais les architectures
+les plus complexes ne sont pas toujours les meilleures. Ces travaux
+portent cependant sur la prédiction d'une classe ou d'un événement, et non
+sur un processus de décision séquentiel.
+
+%------------------------------------------------------------------------------
+\section{Identification des lacunes de recherche et positionnement scientifique}
+\label{sec:ch2-lacunes}
+
+\subsection{Lacunes identifiées}
+\label{subsec:ch2-lacunes}
+
+\paragraph{Limites des modèles de scoring traditionnels.}
+Leur qualité dépend de variables qui ne décrivent que partiellement la
+situation de l'emprunteur, leur complexité croissante réduit leur
+interprétabilité, et une bonne performance prédictive ne dit pas quelle
+action de suivi entreprendre \parencite{Altman1968,Lessmann2015}.
+
+\paragraph{Exploitation encore limitée des données textuelles.}
+Les travaux sur les textes financiers existent
+\parencite{LoughranMcDonald2011,Stevenson2021}, mais la transformation
+systématique de documents hétérogènes en signaux qualitatifs pertinents
+pour le crédit, et leur intégration dans un dispositif de suivi, restent
+peu étudiées.
+
+\paragraph{Limites des approches fondées sur les seules données structurées.}
+Une entreprise peut afficher des ratios satisfaisants dans un secteur en
+dégradation. Les textes apportent ce contexte \parencite{TsaiWang2017},
+sans remplacer les données chiffrées : leur complémentarité doit être
+démontrée expérimentalement.
+
+\paragraph{Insuffisance des approches dynamiques.}
+Intégrer le temps dans les données ne revient pas à apprendre une
+succession d'actions en fonction de leurs conséquences. La prédiction
+estime un événement ; la décision séquentielle choisit une action en
+tenant compte de son effet sur les états futurs \parencite{sutton2018}.
+Leur articulation reste peu explorée dans le suivi du risque de crédit.
+
+\paragraph{Évaluation et gouvernance.}
+Les systèmes combinant plusieurs modèles sont rarement évalués au-delà
+d'un indicateur unique. L'apport respectif de chaque composant (textes,
+fusion, apprentissage séquentiel) est peu mesuré par des analyses
+d'ablation, et les questions d'interprétabilité et de traçabilité restent
+secondaires, alors qu'elles conditionnent toute utilisation en
+établissement financier.
+
+\subsection{Opportunités offertes par la combinaison des Frozen LLM et du DRL}
+\label{subsec:ch2-opportunites}
+
+Ces lacunes invitent à étudier une architecture qui répartit les rôles
+ainsi :
+
+\begin{itemize}
+    \item les données structurées décrivent la situation financière et
+    comportementale observable de l'emprunteur ;
+    \item le Frozen LLM transforme les documents en représentations
+    sémantiques et en signaux qualitatifs ;
+    \item un module de fusion construit un état multimodal à partir de ces
+    deux sources ;
+    \item un agent PPO apprend, dans un environnement simulé, une politique
+    de gestion séquentielle à partir de cet état.
+\end{itemize}
+
+Cette séparation distingue nettement l'extraction de l'information de
+l'apprentissage de la décision. Elle soulève toutefois une difficulté
+pratique : l'apprentissage par renforcement suppose un historique
+d'états, de décisions et de résultats, ou un environnement simulé dont les
+hypothèses et les règles de transition sont explicitement justifiées.
+
+\subsection{Positionnement scientifique et originalité de l'approche proposée}
+\label{subsec:ch2-positionnement}
+
+Ce mémoire se situe à l'intersection de trois domaines : l'analyse du
+risque de crédit, l'exploitation des textes par les modèles de langage et
+l'apprentissage par renforcement profond. Il ne propose ni un nouveau
+modèle de langage ni un nouvel algorithme de RL, mais étudie
+l'intégration de ces composants dans une chaîne cohérente. Les
+contributions visées sont les suivantes :
+
+\begin{enumerate}
+    \item une \textbf{représentation multimodale du risque}, combinant
+    variables structurées et signaux textuels ;
+    \item une \textbf{stratégie d'extraction par Frozen LLM}, qui transforme
+    les documents en caractéristiques exploitables sans réentraînement ;
+    \item une \textbf{formulation séquentielle} de la gestion du risque sous
+    forme de MDP (états, actions, transitions, récompenses) ;
+    \item une \textbf{politique décisionnelle fondée sur PPO}, apprise à
+    partir de l'état multimodal ;
+    \item une \textbf{évaluation comparative}, avec analyses d'ablation,
+    mesurant l'apport des textes et de l'apprentissage séquentiel.
+\end{enumerate}
+
+L'approche sera comparée à un modèle n'utilisant que les données
+structurées, à une variante multimodale sans apprentissage séquentiel et à
+des stratégies de décision fondées sur des règles. L'évaluation portera
+aussi sur la robustesse, la stabilité, l'interprétabilité et la
+traçabilité des décisions. La contribution ne sera considérée comme
+établie que dans la mesure où les expérimentations en démontreront les
+apports et les conditions de validité.
+
+%------------------------------------------------------------------------------
+\sectionNonNumerotee{Conclusion du chapitre}
+
+Ce chapitre a présenté les fondements du Deep Learning, du NLP et de
+l'architecture Transformer, qui ont conduit aux LLM. Il a montré que ces
+modèles, en particulier les modèles open-source exploités en mode gelé,
+peuvent transformer des documents financiers en représentations et en
+signaux qualitatifs, à condition d'en contrôler la fiabilité. Il a ensuite
+exposé les principes de l'apprentissage par renforcement et du DRL, et
+justifié le choix de PPO pour sa stabilité relative et sa simplicité de
+mise en œuvre.
+
+L'examen des travaux connexes et des approches multimodales a mis en
+évidence la complémentarité des données structurées et textuelles, ainsi
+que l'absence d'une articulation entre représentation multimodale et
+décision séquentielle dans le suivi du risque de crédit. Cette lacune
+fonde l'architecture proposée, dont la conception fait l'objet de la
+deuxième partie.

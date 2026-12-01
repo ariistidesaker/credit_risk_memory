@@ -1,0 +1,87 @@
+
+%==============================================================================
+% FIGURE : COMPLEMENTARITE DES DONNEES STRUCTUREES ET NON STRUCTUREES
+% Fichier : figures/partie1/complementarite_donnees.tex
+%==============================================================================
+
+\begin{tikzpicture}[
+    node distance=0.55cm and 1.1cm,
+    bloc/.style={
+        rectangle,
+        rounded corners=3pt,
+        draw=black,
+        thick,
+        align=center,
+        text width=5.1cm,
+        minimum height=1.15cm,
+        inner sep=7pt,
+        font=\small
+    },
+    blocfusion/.style={
+        rectangle,
+        rounded corners=3pt,
+        draw=black,
+        very thick,
+        align=center,
+        text width=7cm,
+        minimum height=1.15cm,
+        inner sep=7pt,
+        font=\small
+    },
+    fleche/.style={
+        -{Stealth[length=2.5mm]},
+        thick
+    }
+]
+
+% Sources de données
+\node[bloc] (structurees) {
+    \textbf{Données structurées}\\
+    Revenus, dettes, historique de remboursement,
+    ratios financiers et caractéristiques du prêt
+};
+
+\node[bloc, right=of structurees] (nonstructurees) {
+    \textbf{Données non structurées}\\
+    Rapports, documents financiers, notes,
+    actualités et informations textuelles
+};
+
+% Traitement des données
+\node[bloc, below=of structurees] (analysequantitative) {
+    \textbf{Analyse quantitative}\\
+    Variables financières et indicateurs numériques
+};
+
+\node[bloc, below=of nonstructurees] (analysetextuelle) {
+    \textbf{Analyse textuelle}\\
+    Informations qualitatives et contextuelles
+};
+
+% Fusion
+\node[blocfusion, anchor=north] (fusion) at ($(analysequantitative.south)!0.5!(analysetextuelle.south) + (0,-1cm)$) {
+    \textbf{Fusion des informations}\\
+    Combinaison des caractéristiques financières
+    et contextuelles
+};
+
+% Représentation finale
+\node[blocfusion, below=of fusion] (representation) {
+    \textbf{Représentation enrichie de l'emprunteur}\\
+    Informations complémentaires pour l'évaluation
+    du risque de crédit
+};
+
+% Connexions
+\draw[fleche] (structurees) -- (analysequantitative);
+\draw[fleche] (nonstructurees) -- (analysetextuelle);
+
+\draw[fleche] (analysequantitative.south) -- ++(0,-0.35)
+    -| (fusion.north west);
+
+\draw[fleche] (analysetextuelle.south) -- ++(0,-0.35)
+    -| (fusion.north east);
+
+\draw[fleche] (fusion) -- (representation);
+
+\end{tikzpicture}

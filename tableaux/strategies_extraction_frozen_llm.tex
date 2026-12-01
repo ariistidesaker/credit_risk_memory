@@ -1,0 +1,54 @@
+
+% ============================================================
+% TABLEAU : STRATEGIES D'EXTRACTION AVEC UN FROZEN LLM
+% Fichier : tableaux/strategies_extraction_frozen_llm.tex
+% ============================================================
+
+\begin{table}[htbp]
+    \centering
+    \caption{Comparaison des stratégies d'exploitation d'un Frozen LLM}
+    \label{tab:strategies_extraction_frozen_llm}
+
+    \renewcommand{\arraystretch}{1.4}
+    \small
+
+    \begin{tabular}{|p{2.7cm}|p{4cm}|p{3.5cm}|p{4cm}|}
+        \hline
+        \textbf{Stratégie} &
+        \textbf{Principe} &
+        \textbf{Type de sortie} &
+        \textbf{Utilisation possible} \\
+        \hline
+
+        Extraction des états cachés &
+        Récupération des représentations produites par
+        les couches internes du modèle. &
+        Vecteurs numériques contextualisés. &
+        Similarité sémantique, classification et
+        représentation des documents. \\
+        \hline
+
+        Embeddings de phrases ou de documents &
+        Agrégation ou encodage spécialisé du contenu
+        textuel dans un espace vectoriel. &
+        Vecteur de dimension fixe. &
+        Recherche sémantique, comparaison et
+        regroupement de documents. \\
+        \hline
+
+        Extraction guidée par instruction &
+        Utilisation d'un prompt pour demander au modèle
+        d'identifier des informations précises. &
+        Texte structuré, catégories ou indicateurs. &
+        Identification de signaux financiers,
+        extraction d'événements et synthèse. \\
+        \hline
+    \end{tabular}
+
+    \vspace{0.2cm}
+    \parbox{0.95\textwidth}{
+        \footnotesize
+        \textit{Source :} Élaboration personnelle à partir
+        de Peters et al. (2018) et Reimers et Gurevych (2019).
+    }
+\end{table}

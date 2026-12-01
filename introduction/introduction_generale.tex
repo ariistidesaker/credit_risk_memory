@@ -1,0 +1,214 @@
+% ============================================================
+% INTRODUCTION GENERALE
+% Fichier : introduction/introduction_generale.tex
+% Sujet :
+% Modélisation dynamique du risque de crédit par approche
+% multimodale : Synergie entre les LLM et le DRL
+% Version condensée (objectif : environ 5 pages)
+% ============================================================
+
+\chapitreNonNumerote{Introduction générale}
+
+% ------------------------------------------------------------
+% 1. CONTEXTE ET JUSTIFICATION
+% ------------------------------------------------------------
+
+\section*{1. Contexte et justification}
+\addcontentsline{toc}{section}{1. Contexte et justification}
+
+L'octroi de crédit est une activité centrale des établissements
+financiers, mais aussi une source majeure de risque : tout crédit expose
+le prêteur à la possibilité que l'emprunteur n'honore pas ses
+engagements. La maîtrise de ce risque de crédit est une composante
+essentielle de la gestion des risques bancaires \parencite{BCBS2025}.
+
+Son évaluation repose traditionnellement sur des données structurées
+(revenus, charges, endettement, historique de remboursement), exploitées
+par des modèles de \textit{credit scoring} qui estiment la probabilité de
+défaut d'un emprunteur. La régression logistique, puis les méthodes
+d'apprentissage automatique, ont amélioré ces estimations. Elles
+présentent toutefois deux limites. D'une part, elles exploitent mal les
+informations qualitatives contenues dans les documents textuels :
+rapports d'audit, notes de conjoncture, rapports financiers ou presse
+spécialisée, qui peuvent pourtant signaler des difficultés avant
+qu'elles n'apparaissent dans les chiffres. D'autre part, elles produisent
+une estimation à un instant donné, sans modéliser explicitement les
+décisions successives de gestion du risque ni leurs conséquences, alors
+que la situation d'un emprunteur évolue tout au long de la vie du
+crédit.
+
+Les progrès récents de l'intelligence artificielle ouvrent des pistes
+pour lever ces deux limites. L'architecture Transformer
+\parencite{Vaswani2017} et les grands modèles de langage (\textit{Large
+Language Models}, LLM) qui en sont issus permettent d'analyser des
+documents complexes et d'en extraire des représentations sémantiques et
+des signaux qualitatifs. Dans ce travail, le modèle de langage est utilisé
+avec des paramètres figés (\textit{Frozen LLM}), comme un extracteur de
+caractéristiques : il ne prend pas de décision de crédit. L'apprentissage
+par renforcement profond (\textit{Deep Reinforcement Learning}, DRL)
+permet, quant à lui, de modéliser un processus décisionnel séquentiel
+dans lequel un agent apprend une politique maximisant des récompenses
+cumulées \parencite{sutton2018}. L'algorithme Proximal Policy
+Optimization (PPO) \parencite{Schulman2017}, qui encadre l'ampleur des
+mises à jour de la politique, est particulièrement adapté à cette fin.
+
+Ce mémoire étudie la synergie entre ces deux technologies : un Frozen LLM
+extrait des signaux qualitatifs des documents, qui sont fusionnés avec les
+données financières dans un état multimodal, à partir duquel un agent
+PPO apprend une politique de gestion dynamique du risque.
+
+% ------------------------------------------------------------
+% 2. PROBLÉMATIQUE
+% ------------------------------------------------------------
+
+\section*{2. Problématique}
+\addcontentsline{toc}{section}{2. Problématique}
+
+Trois difficultés persistent malgré les progrès du credit scoring. Les
+modèles accordent une place prépondérante aux données structurées, qui
+ne décrivent pas tout le contexte économique et sectoriel de
+l'emprunteur. Les informations qualitatives des documents textuels
+restent peu exploitées, en raison de la diversité des formats et de la
+complexité du langage. Enfin, prédire un risque ne revient pas à modéliser
+les décisions successives d'un établissement et leurs effets sur la
+situation future de l'emprunteur. Les LLM peuvent valoriser les textes,
+mais leurs représentations doivent être combinées aux données financières
+et intégrées dans un processus décisionnel ; le DRL offre ce cadre, à
+condition de définir rigoureusement l'environnement, les états, les
+actions, les transitions et les récompenses.
+
+La question centrale de cette recherche est donc la suivante :
+
+\begin{quote}
+\textit{Comment la combinaison des Large Language Models, utilisés pour
+l'extraction de signaux qualitatifs à partir de données textuelles, et du
+Deep Reinforcement Learning peut-elle contribuer à une modélisation plus
+complète et dynamique du risque de crédit ?}
+\end{quote}
+
+Elle se décline en cinq questions secondaires :
+
+\begin{itemize}
+    \item Comment extraire des représentations sémantiques pertinentes des
+    documents financiers à l'aide d'un modèle de langage aux paramètres
+    figés ?
+    \item Comment combiner ces représentations avec les données
+    structurées pour construire un état multimodal de l'emprunteur ?
+    \item Comment formaliser le risque de crédit comme un problème de
+    décision séquentielle (états, actions, transitions, récompenses) ?
+    \item Dans quelle mesure PPO peut-il apprendre une stratégie de
+    décision qui tient compte de l'évolution du risque ?
+    \item Comment évaluer l'approche par rapport à des méthodes de
+    référence fondées sur les seules données structurées et à des
+    stratégies décisionnelles alternatives ?
+\end{itemize}
+
+% ------------------------------------------------------------
+% 3. OBJECTIFS
+% ------------------------------------------------------------
+
+\section*{3. Objectifs de recherche}
+\addcontentsline{toc}{section}{3. Objectifs de recherche}
+
+\subsection*{3.1. Objectif général}
+
+L'objectif général de ce mémoire est de concevoir, développer et évaluer
+une approche multimodale de modélisation dynamique du risque de crédit,
+reposant sur la combinaison des données financières structurées et des
+informations textuelles exploitées par un Frozen Large Language Model,
+ainsi que sur l'utilisation du Deep Reinforcement Learning, notamment
+l'algorithme PPO, pour l'apprentissage d'une stratégie de décision
+adaptative.
+
+\subsection*{3.2. Objectifs spécifiques}
+
+\begin{enumerate}
+    \item Étudier les fondements du risque de crédit, les méthodes de
+    \textit{credit scoring} et leurs limites.
+    \item Analyser les apports du Deep Learning, des Transformers et des
+    LLM au traitement des textes financiers.
+    \item Concevoir un module Frozen LLM d'extraction de représentations
+    sémantiques et de signaux qualitatifs.
+    \item Définir une stratégie de fusion des données structurées et
+    textuelles en un état multimodal.
+    \item Formaliser la gestion du risque comme un problème
+    d'apprentissage par renforcement.
+    \item Implémenter un agent PPO apprenant une politique à partir des
+    états multimodaux.
+    \item Évaluer l'approche par des métriques adaptées et des
+    comparaisons avec des modèles et des stratégies de référence.
+    \item Analyser les apports, les limites et les perspectives de
+    l'architecture développée.
+\end{enumerate}
+
+% ------------------------------------------------------------
+% 4. HYPOTHÈSES
+% ------------------------------------------------------------
+
+\section*{4. Hypothèses de recherche}
+\addcontentsline{toc}{section}{4. Hypothèses de recherche}
+
+\begin{description}
+    \item[H1 -- Apport des informations textuelles.] L'exploitation des
+    textes par un Frozen LLM permettrait d'extraire des signaux
+    qualitatifs complémentaires aux variables financières et d'améliorer
+    la représentation du risque.
+    \item[H2 -- Apport de la fusion multimodale.] La combinaison des
+    données structurées et des représentations textuelles fournirait une
+    représentation de l'emprunteur plus informative que les seules données
+    structurées.
+    \item[H3 -- Apport de la modélisation dynamique.] La formulation du
+    risque comme un problème de décision séquentielle permettrait de mieux
+    prendre en compte l'évolution de la situation de l'emprunteur et les
+    conséquences successives des décisions qu'une approche fondée sur une
+    décision isolée.
+    \item[H4 -- Apport de PPO.] L'algorithme PPO permettrait d'apprendre
+    une politique cohérente avec les états multimodaux et les objectifs de
+    gestion définis dans l'environnement simulé.
+    \item[H5 -- Apport de l'approche intégrée.] L'intégration du Frozen
+    LLM, de la fusion et de l'agent PPO pourrait améliorer certains
+    indicateurs de performance décisionnelle par rapport à des approches
+    de référence n'utilisant que les données structurées ou ignorant la
+    dimension séquentielle.
+\end{description}
+
+Ces hypothèses ne sont pas présupposées : leur validation dépendra des
+expérimentations comparatives, des données utilisées et des limites du
+dispositif de simulation.
+
+% ------------------------------------------------------------
+% 5. STRUCTURE DU MÉMOIRE
+% ------------------------------------------------------------
+
+\section*{5. Structure du mémoire}
+\addcontentsline{toc}{section}{5. Structure du mémoire}
+
+Le mémoire comprend trois parties et sept chapitres. La première partie,
+\textbf{« Contexte, fondements et état de l'art »}, présente le risque de
+crédit, ses méthodes d'évaluation et leurs limites (chapitre 1), puis
+l'état de l'art du Deep Learning, des Transformers, des LLM, de
+l'apprentissage par renforcement et des approches multimodales
+(chapitre 2). La deuxième partie, \textbf{« Conception et méthodologie du
+système proposé »}, décrit l'architecture du système et la fusion
+multimodale (chapitre 3), le module Frozen LLM (chapitre 4) et la
+formulation du problème en processus décisionnel résolu par PPO
+(chapitre 5). La troisième partie, \textbf{« Réalisation, expérimentation
+et validation »}, présente l'implémentation (chapitre 6), puis le
+protocole expérimental, les résultats et leur discussion (chapitre 7).
+La conclusion générale revient sur les hypothèses, les contributions,
+les limites et les perspectives.
+
+% ------------------------------------------------------------
+% 6. CONCLUSION DE L'INTRODUCTION
+% ------------------------------------------------------------
+
+\section*{6. Conclusion de l'introduction}
+\addcontentsline{toc}{section}{6. Conclusion de l'introduction}
+
+L'enjeu de cette recherche est d'enrichir l'évaluation du risque de
+crédit au-delà des seules variables financières, en combinant
+l'extraction de signaux textuels par un Frozen LLM et l'apprentissage
+d'une stratégie de décision par un agent PPO. La pertinence de cette
+proposition sera établie par une démarche méthodologique rigoureuse et
+des expérimentations comparatives. La première partie pose les fondements
+théoriques nécessaires à cette démarche.

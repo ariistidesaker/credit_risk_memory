@@ -1,0 +1,56 @@
+
+\begin{table}[htbp]
+    \centering
+    \caption{Synthèse du pipeline de prétraitement et de préparation des données}
+    \label{tab:pipeline_pretraitement}
+    \small
+    \renewcommand{\arraystretch}{1.35}
+    \begin{tabular}{|p{2.7cm}|p{4.1cm}|p{5.1cm}|}
+        \hline
+        \textbf{Étape} &
+        \textbf{Opérations principales} &
+        \textbf{Résultat attendu} \\
+        \hline
+
+        Contrôle qualité &
+        Vérification de la complétude, des incohérences et des doublons &
+        Données contrôlées et anomalies identifiées \\
+        \hline
+
+        Harmonisation &
+        Uniformisation des identifiants, des dates, des formats et des unités &
+        Données compatibles entre les différentes sources \\
+        \hline
+
+        Prétraitement structuré &
+        Nettoyage, traitement des valeurs manquantes, encodage et normalisation &
+        Variables financières et comportementales exploitables \\
+        \hline
+
+        Prétraitement textuel &
+        Extraction du texte, nettoyage, segmentation et conservation des métadonnées &
+        Documents textuels préparés pour le module Frozen LLM \\
+        \hline
+
+        Alignement temporel &
+        Association des documents et des variables selon les dates de disponibilité &
+        Observations multimodales cohérentes dans le temps \\
+        \hline
+
+        Séparation des données &
+        Constitution des ensembles d'apprentissage, de validation et de test &
+        Ensembles distincts respectant le protocole expérimental \\
+        \hline
+
+        Préparation des entrées &
+        Organisation des deux flux et conservation de leurs références &
+        Données prêtes pour l'extraction sémantique et la fusion multimodale \\
+        \hline
+    \end{tabular}
+
+    \vspace{0.2cm}
+    \parbox{0.95\textwidth}{
+        \footnotesize
+        \textit{Source : Élaboration personnelle.}
+    }
+\end{table}

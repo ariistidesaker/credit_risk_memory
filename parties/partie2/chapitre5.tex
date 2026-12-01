@@ -1,0 +1,493 @@
+%==============================================================================
+%  CHAPITRE 5 : Modélisation et optimisation du risque par Deep Reinforcement Learning
+%  Version condensée (objectif : environ 12 pages une fois les sections
+%  5.8 à 5.10 rédigées)
+%==============================================================================
+\chapter{Modélisation et optimisation du risque par Deep Reinforcement Learning}
+\label{chap:drl}
+
+Une estimation du risque ne dit pas quelle action entreprendre face à son
+évolution. Ce chapitre formule donc la gestion du risque de crédit comme
+un problème de décision séquentielle. Il définit successivement le
+processus décisionnel de Markov, l'espace d'état, l'espace des actions, la
+fonction de récompense et les transitions, puis l'architecture
+Actor-Critic de l'agent PPO, sa fonction objectif, son entraînement, son
+environnement logiciel et sa stratégie d'évaluation.
+
+%------------------------------------------------------------------------------
+\section{Formulation du problème sous forme de processus décisionnel de Markov}
+\label{sec:ch5-mdp}
+
+Le problème est modélisé par un MDP
+$\mathcal{M} = (\Etats, \Actions, P, R, \gamma)$
+(section~\ref{sec:ch2-rl}). Pour un emprunteur $i$, l'agent observe à
+chaque période $t$ un état $S_{i,t}$ construit à partir de l'état
+multimodal $\mathbf{h}_{i,t}$ (équation~\ref{eq:ch3-etat-multimodal}),
+choisit une action $A_{i,t}$ selon sa politique
+$\pi(a \mid s) = P(A_t = a \mid S_t = s)$, puis reçoit une récompense et un
+nouvel état :
+
+\begin{equation}
+    S_{i,t} \xrightarrow{\;A_{i,t}\;} \left(R_{i,t+1},\, S_{i,t+1}\right)
+\end{equation}
+
+L'agent cherche la politique qui maximise le retour cumulé actualisé sur
+l'horizon $T$ de l'épisode :
+
+\begin{equation}
+    J(\pi) = \E_{\pi}\left[\sum_{t=0}^{T-1} \gamma^t R_{t+1}\right]
+    \label{eq:ch5-objectif}
+\end{equation}
+
+Un facteur $\gamma$ proche de 1 est approprié, car les conséquences d'une
+décision de suivi n'apparaissent souvent qu'après plusieurs périodes.
+
+Cette formulation repose sur quatre hypothèses. D'abord, la chronologie
+doit être respectée : l'état à la date $t$ ne contient que des
+informations disponibles à cette date. Ensuite, l'état doit être assez
+riche pour que la propriété de Markov soit approximativement vérifiée ; à
+défaut, on y intègre des informations historiques ou plusieurs
+observations successives. Le problème peut d'ailleurs se rapprocher d'un
+MDP partiellement observable (POMDP) lorsque des informations
+déterminantes restent inconnues. Par ailleurs, les données historiques ne
+contiennent ni toutes les décisions des gestionnaires ni leurs
+conséquences contrefactuelles : un simulateur fondé sur les historiques
+et sur des hypothèses documentées est donc nécessaire. Enfin, actions et
+récompenses doivent traduire des objectifs réels de gestion, et non des
+artefacts du simulateur.
+
+%------------------------------------------------------------------------------
+\section{Définition de l'espace d'état}
+\label{sec:ch5-etat}
+
+L'état décrit la situation de l'emprunteur à la date $t$ à partir de trois
+composantes (tableau~\ref{tab:composantes_espace_etat}) : les variables
+financières et contractuelles $\mathbf{x}_{i,t} \in \R^{d_s}$ (revenus,
+charges, capital restant dû, taux d'endettement, retards, durée restante),
+les embeddings sémantiques $\mathbf{e}_{i,t} \in \R^{d_l}$ et les signaux
+qualitatifs quantifiés $\mathbf{q}_{i,t} \in \R^{d_q}$. Leur fusion
+produit l'état multimodal, éventuellement complété de variables de
+contexte opérationnel $\mathbf{c}_{i,t}$, comme le niveau de surveillance
+en cours ou les actions récentes :
+
+\begin{equation}
+    \mathbf{h}_{i,t} = f_{\text{fusion}}(\mathbf{x}_{i,t}, \mathbf{e}_{i,t}, \mathbf{q}_{i,t}),
+    \qquad
+    S_{i,t} = \left[\mathbf{h}_{i,t},\, \mathbf{c}_{i,t}\right]
+\end{equation}
+
+\input{tableaux/composantes_espace_etat}
+
+Chaque information $j$ entrant dans l'état doit vérifier
+$t_j^{\text{disp}} \leq t$. Les états successifs
+$S_{i,0}, S_{i,1}, \ldots, S_{i,T}$ décrivent la trajectoire de
+l'emprunteur au cours de la vie du crédit. Avant d'être transmis à
+l'agent, le vecteur d'état est entièrement numérique, normalisé avec des
+paramètres estimés sur l'ensemble d'apprentissage, et complété
+d'indicateurs de disponibilité pour les valeurs manquantes, qui ne
+doivent être interprétées ni comme favorables ni comme défavorables.
+
+%------------------------------------------------------------------------------
+\section{Définition de l'espace des actions}
+\label{sec:ch5-actions}
+
+L'agent ne remplace pas le processus d'octroi : il intervient dans le
+suivi des crédits existants. L'espace des actions est discret et comprend
+cinq interventions de niveau croissant
+(tableau~\ref{tab:espace_actions}) :
+
+\begin{equation}
+    \Actions = \{a_0, a_1, a_2, a_3, a_4\}
+\end{equation}
+
+où $a_0$ correspond à la surveillance normale, $a_1$ à la surveillance
+renforcée, $a_2$ à une demande d'informations complémentaires, $a_3$ à une
+réévaluation du risque et $a_4$ à l'orientation vers une mesure de gestion
+adaptée (procédure de recouvrement amiable ou restructuration).
+
+\input{tableaux/espace_actions}
+
+L'agent choisit son action selon $A_t \sim \pi(\cdot \mid S_t)$. Aucune
+correspondance rigide entre niveau de risque et action n'est imposée :
+l'agent apprend, par exemple, à réserver la surveillance renforcée aux
+situations combinant baisse de revenus, retards et signaux sectoriels
+défavorables. Trois conditions encadrent ces actions. Chaque action doit
+correspondre à une intervention réalisable, dont les effets sont
+représentables dans l'environnement. Un masque d'éligibilité interdit les
+actions contraires aux règles internes ou réglementaires dans un état
+donné. Enfin, dans le prototype, les actions sont des recommandations : toute
+décision affectant réellement un emprunteur reste soumise à un contrôle
+humain. Le caractère discret de l'espace est compatible avec PPO, qui
+utilise alors une politique catégorielle.
+
+%------------------------------------------------------------------------------
+\section{Conception de la fonction de récompense}
+\label{sec:ch5-recompense}
+
+La récompense traduit un objectif principal : minimiser le coût global de
+gestion du risque, sans encourager des interventions excessives. Elle
+combine quatre composantes (tableau~\ref{tab:composantes_recompense}).
+La \textbf{perte de crédit}
+$L_{i,t}^{\text{crédit}} = D_{i,t} \times \EAD_{i,t} \times \LGD_{i,t}$,
+où $D_{i,t}$ indique la survenance d'un défaut, reprend la logique de la
+perte attendue (équation~\ref{eq:perte-attendue}) pour un défaut
+effectivement réalisé. Le \textbf{coût de suivi} $C^{\text{suivi}}$
+dépend du niveau de surveillance appliqué. Le \textbf{coût d'intervention}
+$C^{\text{intervention}}$ correspond aux ressources mobilisées par une demande
+d'informations ou une réévaluation. Enfin, le \textbf{coût de détection
+tardive} $C^{\text{detection}}$ pénalise une dégradation restée sans réponse
+alors que des signaux étaient disponibles. La récompense est l'opposé du
+coût pondéré de la transition :
+
+\begin{equation}
+    \boxed{
+    R_{i,t+1} = -\left[\lambda_1 L_{i,t+1}^{\text{crédit}}
+    + \lambda_2 C_{i,t+1}^{\text{suivi}}
+    + \lambda_3 C_{i,t+1}^{\text{intervention}}
+    + \lambda_4 C_{i,t+1}^{\text{detection}}\right]}
+    \label{eq:ch5-recompense}
+\end{equation}
+
+\input{tableaux/composantes_fonction_recompense}
+
+Les poids $\lambda_k$ sont fixés à partir des ordres de grandeur des coûts
+et étudiés par analyse de sensibilité. Les composantes sont normalisées
+pour qu'aucune ne domine du seul fait de son unité. Cinq précautions
+guident la conception. Une action n'est jamais récompensée pour elle-même
+: seule compte la conséquence de la transition, ce qui empêche l'agent de
+multiplier des interventions inutiles. Les coûts sont définis sans double
+comptabilisation (frais de recouvrement inclus dans la LGD ou non). Les
+récompenses intermédiaires (coûts de suivi, pertes de la période) sont
+distinguées de la récompense terminale (perte finale, montants récupérés).
+Une composante non estimable de manière crédible, comme la détection
+tardive, est simplifiée ou retirée. Enfin, l'équité et la conformité ne
+sont pas traitées comme des coûts compensables, mais comme des
+contraintes vérifiées séparément. Pour le prototype, la perte de crédit
+constitue la composante centrale ; les autres sont ajoutées à mesure que
+leurs hypothèses peuvent être justifiées.
+
+%------------------------------------------------------------------------------
+\section{Définition des transitions}
+\label{sec:ch5-transitions}
+
+La transition $S_{i,t+1} \sim P(\cdot \mid S_{i,t}, A_{i,t})$ décrit
+l'évolution de la situation de l'emprunteur entre deux périodes. Elle
+combine trois mécanismes (tableau~\ref{tab:mecanismes_transition}) :
+l'évolution financière $\mathbf{x}_{i,t+1} = f_x(\mathbf{x}_{i,t}, \boldsymbol{\varepsilon}_{i,t})$,
+soumise à des facteurs externes $\boldsymbol{\varepsilon}_{i,t}$ ;
+l'actualisation des informations textuelles,
+$\mathbf{e}_{i,t+1} = f_e(\mathcal{D}_{i,t+1})$ et
+$\mathbf{q}_{i,t+1} = f_q(\mathcal{D}_{i,t+1})$, à partir des documents
+devenus disponibles ; et l'effet des actions de l'agent.
+
+\input{tableaux/mecanismes_transition}
+
+Il est essentiel de distinguer l'effet d'une action sur la
+\textbf{connaissance} de la situation de son effet sur la
+\textbf{situation réelle}. Une surveillance renforcée ou une demande
+d'informations augmente la fréquence et la richesse des observations ;
+elle ne réduit pas, par elle-même, la probabilité de défaut. Le
+simulateur ne doit donc attribuer aux interventions que des effets
+justifiés par les données ou par des hypothèses explicites.
+
+En l'absence d'historique détaillé des décisions, l'environnement est
+simulé. Deux approches sont possibles. La première génère des
+trajectoires à partir d'un modèle des variables financières et du
+comportement de remboursement, dont il faut \textbf{calibrer} les
+paramètres sur les données (distributions, fréquence et durée des
+retards, amortissement, taux de défaut) puis \textbf{valider} les
+trajectoires produites contre les trajectoires observées. La seconde,
+retenue pour le prototype, \textbf{rejoue les trajectoires réelles} des
+emprunteurs : l'évolution des retards, de l'encours et des événements
+terminaux est celle des données, les informations textuelles deviennent
+disponibles à leur date de publication, et seuls les effets des actions,
+absents de l'historique, sont simulés selon des hypothèses explicites.
+Sans intervention, les trajectoires simulées coïncident alors par
+construction avec les trajectoires observées, et la calibration se limite
+aux paramètres des effets des actions. Les actions d'information modifient
+ce que la banque observe (fréquence et fraîcheur des données) ; seule
+l'orientation vers une mesure de gestion modifie la trajectoire, en
+réduisant la probabilité ou la gravité d'un défaut à venir. Des analyses
+de sensibilité testent la robustesse de la politique apprise à d'autres
+valeurs de ces hypothèses (chapitres~\ref{chap:implementation} et~\ref{chap:resultats}).
+
+Un épisode se termine par le remboursement complet, la constatation d'un
+défaut ou la fin de l'horizon de simulation. Seules les deux premières
+situations sont de vraies terminaisons ; la troisième est une troncature,
+qu'il faut traiter différemment dans le calcul des avantages.
+
+%------------------------------------------------------------------------------
+\section{Architecture du modèle PPO (Actor-Critic)}
+\label{sec:ch5-architecture-ppo}
+
+L'agent reçoit l'état $S_{i,t}$, de dimension $d^{\text{agent}}$. Un
+extracteur de caractéristiques (perceptron multicouche), éventuellement
+partagé, en produit une représentation interne
+$\mathbf{u}_{i,t} = f_{\psi}(S_{i,t})$, dirigée vers deux têtes
+(figure~\ref{fig:architecture_actor_critic}). La tête \textbf{Actor}
+produit cinq logits $l_0, \ldots, l_4$, transformés en une distribution
+catégorielle sur les actions :
+
+\begin{equation}
+    \pi_{\theta}(a_j \mid S_{i,t}) = \frac{\exp(l_j)}{\sum_{k=0}^{4} \exp(l_k)}
+\end{equation}
+
+La tête \textbf{Critic} estime la valeur de l'état,
+$V_{\phi}(S_{i,t}) \approx \E_{\pi}\big[\sum_k \gamma^k R_{i,t+k+1} \mid S_{i,t}\big]$,
+qui sert de référence pour juger si une action a fait mieux ou moins
+bien que prévu.
+
+\input{figures/partie2/architecture_actor_critic}
+
+Le partage des couches internes mutualise l'apprentissage des
+représentations, mais peut créer des interférences entre les objectifs
+de l'acteur et du critique ; les deux variantes seront comparées. Le
+Frozen LLM ne fait pas partie de ce réseau : il intervient en amont, lors
+de la construction de l'état, et ses paramètres restent figés pendant
+l'entraînement de l'agent, seuls $\psi$, $\theta$ et $\phi$ étant
+optimisés.
+
+%------------------------------------------------------------------------------
+\section{Fonction objectif et mécanisme de clipping}
+\label{sec:ch5-clipping}
+
+L'agent est entraîné avec l'objectif tronqué de PPO
+(équation~\ref{eq:ch2-ppo-clip}), rappelé ici avec les notations du
+problème :
+
+\begin{equation}
+    L^{\text{CLIP}}(\theta) = \E_t\left[\min\left(r_t(\theta)\hat{A}_t,\;
+    \operatorname{clip}\left(r_t(\theta), 1-\epsilon, 1+\epsilon\right)\hat{A}_t\right)\right],
+    \quad
+    r_t(\theta) = \frac{\pi_\theta(A_t \mid S_t)}{\pi_{\theta_{\text{old}}}(A_t \mid S_t)}
+    \label{eq:ppo_clipped_objective}
+\end{equation}
+
+Lorsque $\hat{A}_t > 0$, la probabilité de l'action augmente, mais le
+gain cesse de croître au-delà de $1+\epsilon$ ; lorsque $\hat{A}_t < 0$,
+elle diminue, sans incitation au-delà de $1-\epsilon$. Ce mécanisme rend
+les mises à jour prudentes, sans garantir mathématiquement la stabilité.
+
+\paragraph{Avantage et critique.}
+L'avantage est estimé par GAE à partir des erreurs de différence
+temporelle
+$\delta_t = R_{t+1} + \gamma (1 - d_{t+1}) V_\phi(S_{t+1}) - V_\phi(S_t)$,
+où le masque $d_{t+1}$ vaut 1 pour un état véritablement terminal (défaut
+ou remboursement) et annule alors la valeur future, mais vaut 0 lors d'une
+simple troncature de l'horizon. Le critique minimise l'erreur quadratique
+$L^{V}(\phi) = \E_t\big[(V_\phi(S_t) - \hat{V}_t)^2\big]$ par rapport à la
+cible $\hat{V}_t = \hat{A}_t + V_\phi(S_t)$.
+
+\paragraph{Exploration et objectif global.}
+L'entropie de la politique,
+$H(\pi_\theta(\cdot \mid S_t)) = -\sum_{a} \pi_\theta(a \mid S_t)\log\pi_\theta(a \mid S_t)$,
+est ajoutée pour éviter que l'agent ne converge prématurément vers une
+action unique, par exemple la surveillance normale. Dans les
+bibliothèques d'apprentissage profond, on minimise la perte :
+
+\begin{equation}
+    L^{\text{total}} = -L^{\text{CLIP}}(\theta) + c_v L^{V}(\phi)
+    - c_e\, \E_t\left[H(\pi_\theta(\cdot \mid S_t))\right]
+    \label{eq:ppo_total_loss}
+\end{equation}
+
+Les coefficients $c_v$ et $c_e$, ainsi que $\epsilon$, sont des
+hyperparamètres ajustés expérimentalement. PPO étant \textit{on-policy}, les
+trajectoires sont recollectées après chaque phase d'optimisation : le
+simulateur doit donc produire rapidement des trajectoires cohérentes et
+reproductibles.
+
+%------------------------------------------------------------------------------
+\section{Processus d'entraînement de l'agent}
+\label{sec:ch5-entrainement}
+
+L'entraînement se déroule en trois phases : une préparation hors ligne,
+une boucle d'apprentissage et une sélection du modèle sur l'ensemble de
+validation.
+
+\paragraph{Préparation.}
+Les embeddings et les signaux qualitatifs sont calculés une seule fois
+par le module Frozen LLM, puis stockés avec leurs dates de disponibilité.
+Le modèle de langage, aux paramètres figés, n'est donc jamais appelé
+pendant l'apprentissage : chaque transition se contente de lire les
+représentations des documents admissibles à la date simulée, ce qui
+réduit fortement le coût de calcul. Le simulateur est calibré sur les
+seuls emprunteurs de l'ensemble d'apprentissage, et chaque épisode
+démarre à partir d'un emprunteur tiré dans cet ensemble.
+
+\paragraph{Boucle d'apprentissage.}
+L'algorithme~\ref{alg:ppo} résume la boucle. À chaque itération $k$,
+l'agent collecte $T$ transitions avec sa politique courante, éventuellement
+réparties sur plusieurs environnements exécutés en parallèle. Les
+avantages sont calculés par GAE en distinguant terminaisons et troncatures
+(section~\ref{sec:ch5-clipping}), puis normalisés (moyenne nulle, variance
+unitaire) au sein de chaque mini-lot, une pratique courante qui stabilise
+l'échelle des gradients. Les paramètres sont ensuite optimisés pendant
+$E$ époques sur des mini-lots tirés sans remise, en minimisant
+$L^{\text{total}}$ (équation~\ref{eq:ppo_total_loss}), avec un écrêtage de
+la norme du gradient. Le tableau~\ref{tab:hyperparametres_ppo} donne les
+valeurs initiales et les plages explorées.
+
+\input{tableaux/hyperparametres_ppo}
+
+\begin{algorithm}[!htb]
+\caption{Entraînement de l'agent PPO pour la décision de crédit}
+\label{alg:ppo}
+\begin{algorithmic}[1]
+\Require Environnement de crédit, paramètres initiaux $\theta_0$, $\phi_0$, nombre d'itérations $K$, époques $E$, $\epsilon$, $\gamma$, $\lambda$
+\Ensure Politique optimisée $\pol$
+\For{$k = 0, 1, \dots, K-1$}
+    \State Collecter $T$ transitions $\mathcal{D}_k$ avec $\pi_{\theta_k}$ (masque d'actions appliqué)
+    \State Calculer les avantages $\Av$ (GAE, masque de terminaison) et les cibles $\hat{V}_t$
+    \For{$e = 1, \dots, E$}
+        \For{chaque mini-lot $\mathcal{B} \subset \mathcal{D}_k$ tiré sans remise}
+            \State Normaliser $\Av$ sur $\mathcal{B}$
+            \State Mettre à jour $(\theta, \phi)$ en minimisant $L^{\text{total}}$ (éq.~\ref{eq:ppo_total_loss})
+        \EndFor
+    \EndFor
+    \If{$k$ est une itération d'évaluation}
+        \State Évaluer $\pi_{\theta}$ sur les emprunteurs de validation ; conserver le meilleur modèle
+    \EndIf
+\EndFor
+\State \Return le meilleur modèle $\pol$
+\end{algorithmic}
+\end{algorithm}
+
+
+\paragraph{Suivi et sélection du modèle.}
+Plusieurs indicateurs sont suivis à chaque itération : la récompense
+moyenne par épisode, les pertes de l'acteur et du critique, l'entropie de
+la politique, la divergence de Kullback-Leibler approximative entre
+ancienne et nouvelle politique, et la proportion de transitions dont le
+rapport $r_t(\theta)$ est écrêté. Une entropie qui s'effondre trop tôt
+signale une convergence prématurée ; une divergence ou une proportion
+d'écrêtage élevées signalent des mises à jour trop agressives. À
+intervalles réguliers, la politique est évaluée de manière déterministe
+(action la plus probable) sur les emprunteurs de validation, et le modèle
+qui y obtient le meilleur retour moyen est conservé. Les hyperparamètres
+sont ajustés sur ce même ensemble ; l'ensemble de test n'est utilisé
+qu'une fois, pour l'évaluation finale. Chaque configuration est entraînée
+avec plusieurs graines aléatoires, car les résultats du DRL varient
+fortement d'une graine à l'autre \parencite{Henderson2018}.
+
+%------------------------------------------------------------------------------
+\section{Choix de l'environnement et du framework d'apprentissage}
+\label{sec:ch5-framework}
+
+\paragraph{Environnement.}
+Le simulateur de crédit est développé comme un environnement personnalisé
+respectant l'interface de Gymnasium, devenue la norme pour les
+environnements d'apprentissage par renforcement \parencite{Towers2024}.
+Cette interface définit deux opérations : \texttt{reset}, qui tire un
+emprunteur et renvoie son état initial, et \texttt{step}, qui applique une
+action et renvoie le nouvel état, la récompense et deux indicateurs de fin
+distincts, \texttt{terminated} (défaut ou remboursement) et
+\texttt{truncated} (fin de l'horizon). Cette distinction correspond
+exactement au traitement des terminaisons requis par le calcul des
+avantages (section~\ref{sec:ch5-clipping}). L'espace d'observation est un
+vecteur continu de dimension $d^{\text{agent}}$, l'espace d'actions un
+ensemble discret de cinq éléments, et le masque des actions éligibles est
+renvoyé avec chaque observation.
+
+\paragraph{Framework.}
+L'agent est implémenté avec PyTorch et TorchRL, la bibliothèque
+d'apprentissage par renforcement de l'écosystème PyTorch
+\parencite{bou2023}. TorchRL fournit des composants modulaires qui
+correspondent un à un aux éléments de la méthodologie : un acteur
+probabiliste à distribution catégorielle, un module de valeur pour le
+critique, le calcul des avantages par GAE, la perte PPO tronquée
+(\texttt{ClipPPOLoss}), un collecteur de trajectoires et un tampon de
+données échantillonné sans remise. Ses transformations d'environnement
+permettent en outre de normaliser les observations et d'appliquer le
+masque d'actions (\texttt{ActionMask}). Ce choix concilie deux exigences :
+s'appuyer sur des implémentations éprouvées des éléments sensibles de PPO,
+et garder la maîtrise de chaque composant pour intégrer l'état
+multimodal, le masque d'actions et la récompense propres au problème.
+
+D'autres bibliothèques ont été envisagées. Stable-Baselines3 propose des
+implémentations fiables et testées derrière une interface uniforme
+\parencite{Raffin2021}, mais elle privilégie l'utilisation d'algorithmes
+prêts à l'emploi plutôt que leur recomposition fine. TorchRL fournit
+également une perte DQN, ce qui permet d'entraîner l'algorithme
+alternatif dans le même cadre logiciel, sur le même environnement et avec
+les mêmes prétraitements : les écarts de performance observés tiendront
+ainsi aux algorithmes et non aux implémentations. Les graines aléatoires,
+les versions des bibliothèques et les fichiers de configuration sont
+enregistrés pour chaque expérience. La mise en œuvre détaillée est
+présentée à la section~\ref{sec:ch6-ppo-torchrl}.
+
+%------------------------------------------------------------------------------
+\section{Stratégie d'évaluation et métriques}
+\label{sec:ch5-metriques}
+
+L'évaluation finale porte sur les emprunteurs de l'ensemble de test,
+postérieurs à ceux de l'apprentissage, et sur des trajectoires simulées
+avec les mêmes graines pour toutes les stratégies comparées. Chaque
+stratégie fait ainsi face aux mêmes scénarios, ce qui rend les
+comparaisons appariées.
+
+\paragraph{Stratégies de référence.}
+L'agent proposé est comparé à six stratégies
+(tableau~\ref{tab:strategies_reference}), chacune conçue pour isoler
+l'apport d'un composant et tester une hypothèse de recherche.
+
+\input{tableaux/strategies_reference}
+
+\paragraph{Métriques.}
+Les métriques sont regroupées en quatre familles.
+
+\begin{itemize}
+    \item \textbf{Performance décisionnelle et économique} : retour cumulé
+    moyen par épisode (opposé du coût total), pertes de crédit réalisées,
+    coûts de suivi et d'intervention, et part des défauts précédés d'une
+    intervention. Le \textbf{délai de détection}
+    $\Delta = t^{\text{interv}} - t^{\text{dégr}}$ mesure le nombre de
+    périodes entre la première dégradation simulée d'un emprunteur et la
+    première action autre que $a_0$ ; le simulateur connaissant la
+    trajectoire réelle, cette mesure est observable.
+    \item \textbf{Qualité de la représentation} (hypothèses H1 et H2) : un
+    même modèle de prédiction du défaut est entraîné sur l'état structuré
+    puis sur l'état multimodal, et comparé par l'AUC, l'indice de Gini, le
+    score de Brier (annexe~\ref{annexe:A-metriques}) et la statistique de
+    Kolmogorov-Smirnov
+    $\text{KS} = \max_s |F_{D}(s) - F_{\bar{D}}(s)|$, écart maximal entre
+    les distributions cumulées des scores des emprunteurs défaillants et
+    non défaillants.
+    \item \textbf{Apprentissage et stabilité} (H4) : courbes d'apprentissage,
+    vitesse de convergence et dispersion des résultats entre graines.
+    \item \textbf{Robustesse, équité et interprétabilité} : sensibilité des
+    résultats aux poids $\lambda_k$ de la récompense et aux hypothèses du
+    simulateur ; écarts de taux d'intervention entre catégories
+    d'emprunteurs lorsque les données le permettent ; répartition des
+    actions selon les profils de risque, afin de vérifier que la politique
+    apprise reste cohérente et explicable.
+\end{itemize}
+
+\paragraph{Protocole statistique.}
+Chaque résultat est rapporté sous la forme d'une moyenne et d'un
+intervalle de confiance à 95\,\% calculé sur au moins cinq graines. Les
+écarts entre l'agent proposé et chaque référence sont testés sur les
+trajectoires appariées, par exemple par un test de Wilcoxon ou par
+rééchantillonnage (\textit{bootstrap}). Une amélioration n'est retenue que
+si elle est significative et stable d'une graine à l'autre
+\parencite{Henderson2018}. Les résultats sont présentés et discutés au
+chapitre~\ref{chap:resultats}.
+
+%------------------------------------------------------------------------------
+\sectionNonNumerotee{Conclusion du chapitre}
+
+Ce chapitre a formulé la gestion du risque de crédit comme un processus
+décisionnel de Markov. L'état combine variables financières, embeddings
+et signaux qualitatifs. Les cinq actions vont de la surveillance normale à
+l'orientation vers une mesure de gestion, sous un masque d'éligibilité.
+La récompense pénalise les pertes de crédit, les coûts de suivi et
+d'intervention et la détection tardive. Les transitions, enfin,
+distinguent l'effet d'une action sur la connaissance de la situation de
+son effet sur la situation réelle. L'agent PPO, de structure Actor-Critic,
+apprend dans un simulateur calibré et validé sur les données, avec des
+hyperparamètres de départ éprouvés et une sélection du modèle sur
+l'ensemble de validation. Il sera implémenté avec Gymnasium et TorchRL,
+puis comparé à six stratégies de référence, à l'aide de métriques
+économiques, prédictives, de stabilité et de robustesse, chacune reliée
+aux hypothèses de recherche. La troisième partie présente la mise en
+œuvre de ce dispositif et les résultats obtenus.

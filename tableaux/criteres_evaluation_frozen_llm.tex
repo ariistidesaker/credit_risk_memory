@@ -1,0 +1,48 @@
+
+\begin{table}[htbp]
+    \centering
+    \caption{Critères d'évaluation du module Frozen LLM}
+    \label{tab:criteres_evaluation_frozen_llm}
+    \renewcommand{\arraystretch}{1.3}
+    \small
+    \begin{tabular}{|p{3cm}|p{5cm}|p{4.5cm}|}
+        \hline
+        \textbf{Dimension} &
+        \textbf{Critères étudiés} &
+        \textbf{Indicateurs ou méthodes} \\
+        \hline
+        Qualité sémantique &
+        Proximité entre textes de sens similaire &
+        Similarité cosinus, jugements humains \\
+        \hline
+        Recherche d'information &
+        Capacité à retrouver les segments pertinents &
+        Précision à $k$, rappel à $k$ \\
+        \hline
+        Extraction des signaux &
+        Exactitude de l'identification et de la classification &
+        Précision, rappel, F-mesure \\
+        \hline
+        Cohérence &
+        Accord entre les annotations et les résultats extraits &
+        Comparaison avec les références, Kappa de Cohen \\
+        \hline
+        Fidélité à la source &
+        Correspondance entre les signaux et les passages justificatifs &
+        Vérification documentaire et traçabilité \\
+        \hline
+        Robustesse &
+        Résistance aux variations rédactionnelles et aux ambiguïtés &
+        Tests de reformulation et analyse des erreurs \\
+        \hline
+        Stabilité &
+        Reproductibilité des résultats &
+        Comparaison des extractions répétées \\
+        \hline
+    \end{tabular}
+    \vspace{0.2cm}
+    \parbox{0.95\textwidth}{
+        \footnotesize
+        \textit{Source : Élaboration personnelle.}
+    }
+\end{table}

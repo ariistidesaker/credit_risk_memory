@@ -1,0 +1,312 @@
+%==============================================================================
+%  CHAPITRE 3 : Modélisation du risque de crédit et architecture du système
+%  Version condensée (objectif : environ 12 pages)
+%==============================================================================
+\chapter{Modélisation du risque de crédit et architecture du système}
+\label{chap:architecture}
+
+Ce chapitre traduit les constats de la première partie en une architecture
+concrète. Il définit les besoins du système, les données mobilisées et
+leur modélisation, les opérations de préparation, puis l'architecture
+globale, le principe de fusion multimodale et les contraintes de
+confidentialité qui encadrent l'ensemble.
+
+%------------------------------------------------------------------------------
+\section{Analyse des besoins}
+\label{sec:ch3-besoins}
+
+Les besoins du système se répartissent en trois catégories
+(tableau~\ref{tab:besoins_systeme}). Les \textbf{besoins fonctionnels}
+couvrent la chaîne de traitement : collecter les données financières et
+textuelles, extraire des représentations par un Frozen LLM, les fusionner
+dans un état multimodal, formuler le problème comme un processus
+séquentiel, apprendre une politique de gestion et évaluer l'ensemble.
+
+Les \textbf{besoins de modélisation} garantissent la cohérence scientifique
+de l'approche : les variables financières doivent conserver leur
+signification quantitative, sans que les signaux textuels soient traités
+comme des mesures observées ; le LLM doit rester gelé ; l'état multimodal
+doit être compatible avec l'espace d'état de l'agent ; enfin,
+l'environnement de renforcement doit être explicitement défini et tenir
+compte des données historiques disponibles.
+
+Les \textbf{besoins non fonctionnels} traduisent les exigences du secteur
+financier : confidentialité, traçabilité des données et des décisions,
+explicabilité, robustesse aux données manquantes ou bruitées, équité
+entre catégories d'emprunteurs, performance compatible avec les
+ressources disponibles et modularité, afin de développer et de tester
+chaque composant séparément.
+
+\input{tableaux/besoins_systeme}
+
+%------------------------------------------------------------------------------
+\section{Sources et caractéristiques des données}
+\label{sec:ch3-sources}
+
+Le système exploite deux catégories de données. Les \textbf{données
+structurées} proviennent des systèmes d'information des établissements,
+des dossiers de crédit et des historiques de remboursement : profil de
+l'emprunteur (secteur, ancienneté), revenus et charges, endettement,
+caractéristiques du crédit (montant, durée, taux), historique des
+échéances et incidents, et leur évolution dans le temps. Les
+\textbf{données textuelles} regroupent les rapports financiers, les
+rapports d'audit, les notes de conjoncture, les rapports sectoriels, la
+presse économique et, lorsqu'ils sont légalement exploitables, les
+commentaires de suivi des dossiers.
+
+La combinaison de ces sources impose une rigueur temporelle stricte. Pour
+chaque document, il faut distinguer sa date de production, sa date de
+publication et sa date de disponibilité effective dans le système. Un
+rapport publié après une décision ne peut pas servir à reconstruire
+l'état correspondant à cette décision : ce serait une fuite d'information
+temporelle, qui gonflerait artificiellement les performances.
+
+Les données retenues doivent satisfaire sept critères : pertinence
+(lien justifiable avec le risque), fiabilité de la source, complétude
+suffisante, actualité, cohérence temporelle, compatibilité (possibilité de
+rapprocher les sources par un identifiant ou une période) et conformité
+aux règles de confidentialité et de réutilisation. Enfin, l'apprentissage
+d'une politique séquentielle suppose des observations successives sur les
+emprunteurs ; à défaut, un environnement simulé, dont les hypothèses sont
+explicitées, devra être construit (chapitre~\ref{chap:drl}).
+
+%------------------------------------------------------------------------------
+\section{Modélisation des données structurées}
+\label{sec:ch3-structurees}
+
+Les variables structurées se répartissent en six catégories : situation
+de l'emprunteur, variables financières, endettement, contrat de crédit,
+comportement de remboursement et repères temporels. Le
+tableau~\ref{tab:variables_structurees} en donne des exemples ; les
+variables effectivement retenues dépendront du jeu de données
+expérimental.
+
+\input{tableaux/variables_structurees}
+
+Pour un emprunteur $i$ observé à la période $t$, ces variables forment le
+vecteur
+$\mathbf{x}_{i,t} = \big(x_{i,t}^{(1)}, \ldots, x_{i,t}^{(d_s)}\big)^{\top}
+\in \R^{d_s}$, où $d_s$ est le nombre de variables. Les observations
+successives d'un même emprunteur forment une séquence
+$\mathcal{X}_i = (\mathbf{x}_{i,1}, \ldots, \mathbf{x}_{i,T})$, qui
+conserve l'évolution de sa situation et servira à construire les états
+successifs de l'environnement décisionnel.
+
+\paragraph{Préparation des variables.}
+Les valeurs manquantes sont traitées selon la nature de la variable :
+imputation par la médiane, catégorie spécifique ou suppression lorsque
+l'observation est trop incomplète. Un indicateur binaire signale chaque
+imputation, car une absence d'information ne doit pas être assimilée à
+une situation défavorable. Les variables catégorielles sont encodées en
+\textit{one-hot}, ce qui évite d'introduire un ordre artificiel entre
+catégories. Les variables numériques sont standardisées,
+$x'_{i,t,j} = (x_{i,t,j} - \mu_j)/\sigma_j$, avec une moyenne $\mu_j$ et
+un écart-type $\sigma_j$ calculés uniquement sur l'ensemble
+d'apprentissage.
+
+\paragraph{Indicateurs dérivés.}
+Des indicateurs synthétiques complètent les variables brutes : le ratio
+d'endettement $\text{DTI}_t = D_t / R_t$, rapportant les charges
+financières périodiques $D_t$ aux revenus $R_t$ ; le taux de remboursement
+des échéances
+$\text{TR}_t = E_t^{\text{réglées}} / E_t^{\text{exigibles}}$ ; la
+fréquence des retards et le montant des impayés ; enfin l'évolution
+relative des revenus $\Delta R_t = (R_t - R_{t-1})/|R_{t-1}|$. Chacun
+n'est calculé qu'à partir des informations disponibles à la date de
+l'observation.
+
+%------------------------------------------------------------------------------
+\section{Modélisation des données non structurées}
+\label{sec:ch3-non-structurees}
+
+Les documents ne concernent pas tous l'emprunteur au même degré : un
+rapport financier le décrit directement, une note de conjoncture décrit
+son environnement. Chaque document est donc représenté par son contenu et
+ses métadonnées, $D_j = (T_j, M_j)$, avec
+$M_j = (\mathit{id}_j, c_j, s_j, d_j, a_j, e_j)$ : identifiant, catégorie,
+source, date de publication, date de disponibilité et entité (emprunteur,
+secteur ou zone) à laquelle il se rapporte.
+
+\paragraph{Association aux observations financières.}
+Un document est rattaché à un emprunteur $i$ et à une période $t$ par son
+identifiant lorsqu'il le concerne directement, ou par son secteur
+d'activité et sa zone géographique lorsqu'il décrit l'environnement. Ce
+rattachement n'est admis que si le document était disponible à la date
+de l'observation :
+
+\begin{equation}
+    a_j \leq t
+    \label{eq:ch3-admissibilite}
+\end{equation}
+
+\paragraph{Préparation et représentation.}
+Le texte est extrait des fichiers (extraction directe, ou OCR pour les
+documents numérisés), puis nettoyé en préservant les négations, les
+nombres, les dates et les expressions d'évolution. Les documents longs
+sont découpés en segments $D_j = \{C_{j,1}, \ldots, C_{j,n_j}\}$, avec un
+léger chevauchement pour préserver le contexte aux frontières. Chaque
+segment est transformé par le Frozen LLM en une représentation
+$\mathbf{z}_{j,k} = f_{\text{LLM}}(C_{j,k})$, puis les segments sont
+agrégés au niveau du document,
+$\mathbf{z}_j = g(\mathbf{z}_{j,1}, \ldots, \mathbf{z}_{j,n_j})$. Le choix
+du modèle, de la taille des segments et de la fonction d'agrégation $g$
+relève du chapitre~\ref{chap:frozen-llm}.
+
+%------------------------------------------------------------------------------
+\section{Prétraitement et préparation des données}
+\label{sec:ch3-pretraitement}
+
+La préparation suit un pipeline en sept étapes
+(tableau~\ref{tab:pipeline_pretraitement}) : collecte, contrôle de
+qualité, harmonisation des identifiants, des formats de date et des
+unités, traitement spécifique à chaque modalité, alignement temporel,
+constitution des ensembles d'évaluation et préparation des entrées des
+modules. Les deux modalités sont préparées séparément et ne sont
+rapprochées qu'au moment de la fusion, ce qui permet d'évaluer chaque
+composant indépendamment.
+
+\input{tableaux/pipeline_pretraitement}
+
+Deux règles protègent la validité des expérimentations. D'une part, la
+séparation entre apprentissage, validation et test est
+\textbf{chronologique} : les périodes les plus anciennes servent à
+l'apprentissage, les plus récentes au test, et les observations d'un même
+emprunteur sont réparties de manière à ne créer aucune fuite. D'autre
+part, toutes les transformations estimées sur les données (imputation,
+encodage, standardisation, sélection de variables) sont ajustées sur
+l'ensemble d'apprentissage seul, puis appliquées sans réajustement aux
+autres ensembles. Les documents textuels suivent les mêmes règles de
+séparation et de disponibilité.
+
+%------------------------------------------------------------------------------
+\section{Architecture globale du système}
+\label{sec:ch3-architecture}
+
+L'architecture proposée (figure~\ref{fig:architecture_globale_systeme})
+comprend six modules reliés par des flux de données.
+
+\input{figures/partie2/architecture_globale_systeme}
+
+\begin{enumerate}
+    \item Le \textbf{module d'acquisition} collecte les données structurées
+    et les documents, accompagnés de leurs métadonnées (origine, période,
+    date de disponibilité).
+    \item Le \textbf{module de prétraitement} nettoie, harmonise et aligne
+    temporellement les deux modalités, qu'il prépare séparément.
+    \item Le \textbf{module Frozen LLM} transforme les documents en
+    embeddings et en signaux qualitatifs. Il ne prend aucune décision de
+    crédit.
+    \item Le \textbf{module de fusion} combine les variables structurées
+    $\mathbf{x}_{i,t}$ et la représentation textuelle $\mathbf{z}_{i,t}$ en
+    un état multimodal $\mathbf{h}_{i,t}$ (section~\ref{sec:ch3-fusion}).
+    \item Le \textbf{module d'apprentissage par renforcement} entraîne un
+    agent PPO, de structure Actor-Critic, qui observe l'état multimodal et
+    choisit des actions dans un environnement décisionnel
+    (chapitre~\ref{chap:drl}).
+    \item Le \textbf{module de décision et de suivi} applique la politique
+    apprise pour proposer une action (niveau de surveillance, demande
+    d'informations, réévaluation) et conserve la trace des informations
+    qui l'ont motivée.
+\end{enumerate}
+
+Le fonctionnement forme une boucle : acquisition et prétraitement,
+extraction par le Frozen LLM, construction de l'état, choix d'une action
+par l'agent, évolution de l'environnement et calcul de la récompense,
+puis observation du nouvel état. Il faut distinguer cette boucle
+décisionnelle de la collecte des données : le nouvel état résulte de
+l'évolution de l'environnement après l'action, et non d'une nouvelle
+collecte de documents. Les décisions produites sont évaluées dans un
+cadre expérimental et ne sont pas directement applicables dans un
+établissement sans validation complémentaire.
+
+%------------------------------------------------------------------------------
+\section{Principe de fusion des informations financières et textuelles}
+\label{sec:ch3-fusion}
+
+La fusion réunit les deux modalités dans l'état multimodal transmis à
+l'agent. La modalité structurée est représentée par
+$\mathbf{x}_{i,t} \in \R^{d_s}$, la modalité textuelle par
+$\mathbf{z}_{i,t} \in \R^{d_l}$, qui agrège les embeddings et les signaux
+qualitatifs issus des documents admissibles :
+
+\begin{equation}
+    \mathcal{D}_{i,t} = \{ D_j \mid a_j \leq t \}
+\end{equation}
+
+Les deux vecteurs n'ont ni la même dimension ni la même nature
+statistique. Lorsqu'aucun document n'est disponible pour une observation,
+un indicateur de disponibilité de la modalité textuelle permet de
+distinguer une information absente d'une information neutre. Trois
+stratégies de fusion sont envisagées :
+
+\begin{itemize}
+    \item la \textbf{fusion précoce} concatène les deux vecteurs,
+    $\mathbf{h}_{i,t} = \mathbf{x}_{i,t} \oplus \mathbf{z}_{i,t}$. Elle est
+    simple, mais produit un vecteur de grande dimension lorsque les
+    embeddings sont volumineux, et exige une normalisation soignée ;
+    \item la \textbf{fusion intermédiaire} transforme chaque modalité par
+    une fonction dédiée avant de les combiner,
+    $\mathbf{h}_{i,t} = f_c\big(f_s(\mathbf{x}_{i,t}), f_l(\mathbf{z}_{i,t})\big)$,
+    où $f_l$ peut notamment réduire la dimension des embeddings. Elle est
+    plus expressive, mais plus coûteuse ;
+    \item la \textbf{fusion tardive} combine des estimations produites
+    séparément par chaque modalité. Elle gère bien les modalités
+    manquantes, mais capte mal leurs interactions.
+\end{itemize}
+
+Le choix final tiendra compte de la compatibilité des représentations, de
+la qualité des signaux textuels, de la gestion des données manquantes, du
+coût de calcul, de l'interprétabilité et de l'utilité de l'état pour
+l'agent. La concaténation, après réduction de dimension des embeddings,
+constitue la solution de référence ; la fusion intermédiaire sera retenue
+si elle apporte un gain mesurable. Dans tous les cas, l'état multimodal
+s'écrit :
+
+\begin{equation}
+    \boxed{\mathbf{h}_{i,t} = f_{\text{fusion}}(\mathbf{x}_{i,t}, \mathbf{z}_{i,t})}
+    \label{eq:ch3-etat-multimodal}
+\end{equation}
+
+%------------------------------------------------------------------------------
+\section{Contraintes de confidentialité et traitement local}
+\label{sec:ch3-confidentialite}
+
+Les deux modalités contiennent des informations sensibles : revenus,
+encours, incidents de paiement, mais aussi rapports d'audit et notes de
+suivi. Les représentations dérivées, comme les embeddings et les signaux
+extraits, ne sont pas pour autant anonymes et doivent être protégées au
+même titre que les données sources.
+
+La protection repose d'abord sur trois principes : la
+\textbf{minimisation}, qui consiste à ne conserver que les variables et
+documents utiles à la modélisation ; la \textbf{pseudonymisation}, qui
+remplace les identifiants directs par des identifiants artificiels, en
+gardant à l'esprit que certaines combinaisons de variables permettent une
+réidentification indirecte ; et le \textbf{contrôle des accès}, qui sépare
+les données originales des fichiers intermédiaires.
+
+Le \textbf{traitement local} complète ces principes. Le prétraitement,
+l'inférence du Frozen LLM, la fusion et l'entraînement de l'agent PPO sont
+exécutés dans un environnement maîtrisé, sans transmission des documents à
+une API externe. Ce choix limite la circulation des données, réduit la
+dépendance aux fournisseurs et facilite la reproductibilité. Il impose en
+contrepartie des contraintes de mémoire et de calcul, qui orientent le
+choix du modèle, et ne dispense ni de sécuriser le stockage, ni de
+protéger les journaux d'exécution, ni de vérifier la licence du modèle
+utilisé. Le tableau~\ref{tab:contraintes_confidentialite} synthétise les
+mesures retenues.
+
+\input{tableaux/contraintes_confidentialite}
+
+%------------------------------------------------------------------------------
+\sectionNonNumerotee{Conclusion du chapitre}
+
+Ce chapitre a défini le cadre de conception du système : ses besoins, les
+deux modalités de données et leur modélisation, un pipeline de
+préparation qui exclut toute fuite d'information temporelle, une
+architecture en six modules séparant la représentation de l'information
+de la décision, trois stratégies de fusion à comparer et des principes de
+confidentialité fondés sur le traitement local. Plusieurs choix
+techniques restent ouverts et seront tranchés expérimentalement. Le
+chapitre suivant détaille le premier composant clé de cette architecture :
+le module Frozen LLM.

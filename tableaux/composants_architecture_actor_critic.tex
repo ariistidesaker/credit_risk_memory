@@ -1,0 +1,51 @@
+
+\begin{table}[H]
+    \centering
+    \caption{Composants de l'architecture Actor-Critic}
+    \label{tab:composants_actor_critic}
+
+    \renewcommand{\arraystretch}{1.4}
+    \begin{tabular}{|p{3cm}|p{3.5cm}|p{6cm}|}
+        \hline
+        \textbf{Composant} &
+        \textbf{Notation} &
+        \textbf{Fonction principale} \\
+        \hline
+
+        État multimodal &
+        $S_t$ &
+        Fournir les informations financières et qualitatives à l'agent. \\
+        \hline
+
+        Actor &
+        $\pi_\theta(a\mid S_t)$ &
+        Produire une distribution de probabilité sur les actions disponibles. \\
+        \hline
+
+        Critic &
+        $V_\phi(S_t)$ &
+        Estimer la valeur de l'état courant et le rendement futur attendu. \\
+        \hline
+
+        Politique &
+        $\pi_\theta$ &
+        Déterminer le comportement décisionnel de l'agent. \\
+        \hline
+
+        Valeur de l'état &
+        $V_\phi(S_t)$ &
+        Fournir une estimation utilisée dans le calcul de l'avantage. \\
+        \hline
+
+        Paramètres neuronaux &
+        $\theta,\phi$ &
+        Être optimisés pendant l'apprentissage de PPO. \\
+        \hline
+    \end{tabular}
+
+    \vspace{0.2cm}
+    \parbox{0.95\textwidth}{
+        \footnotesize
+        \textit{Source : Élaboration personnelle.}
+    }
+\end{table}

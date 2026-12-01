@@ -1,0 +1,148 @@
+
+% ============================================================
+% FIGURE : CLASSIFICATION DES METHODES DE DEEP RL
+% Fichier : figures/partie1/familles_methodes_drl.tex
+% ============================================================
+
+\begin{figure}[htbp]
+    \centering
+
+    \resizebox{0.95\textwidth}{!}{
+    \begin{tikzpicture}[
+        >=Stealth,
+        font=\small,
+        root/.style={
+            draw=black!75,
+            fill=gray!12,
+            rounded corners=5pt,
+            thick,
+            minimum width=4.2cm,
+            minimum height=1cm,
+            align=center
+        },
+        branch/.style={
+            draw=blue!65!black,
+            fill=blue!8,
+            rounded corners=5pt,
+            thick,
+            minimum width=4cm,
+            minimum height=1cm,
+            align=center
+        },
+        value/.style={
+            draw=orange!70!black,
+            fill=orange!12,
+            rounded corners=4pt,
+            thick,
+            minimum width=3.4cm,
+            minimum height=0.9cm,
+            align=center
+        },
+        policy/.style={
+            draw=green!55!black,
+            fill=green!10,
+            rounded corners=4pt,
+            thick,
+            minimum width=3.4cm,
+            minimum height=0.9cm,
+            align=center
+        },
+        actorcritic/.style={
+            draw=purple!65!black,
+            fill=purple!10,
+            rounded corners=4pt,
+            thick,
+            minimum width=3.4cm,
+            minimum height=0.9cm,
+            align=center
+        },
+        example/.style={
+            draw=black!45,
+            fill=white,
+            rounded corners=3pt,
+            minimum width=3.1cm,
+            minimum height=0.75cm,
+            align=center
+        },
+        flow/.style={->,thick}
+    ]
+
+    % Racine
+    \node[root] (root) at (0,4)
+    {\textbf{Deep Reinforcement Learning}};
+
+    % Trois familles
+    \node[branch] (valuefamily) at (-5,1.8)
+    {Méthodes fondées sur la valeur};
+
+    \node[branch] (policyfamily) at (0,1.8)
+    {Méthodes fondées sur la politique};
+
+    \node[branch] (acfamily) at (5,1.8)
+    {Méthodes Actor-Critic};
+
+    \draw[flow] (root.south west)
+        -- (valuefamily.north);
+
+    \draw[flow] (root.south)
+        -- (policyfamily.north);
+
+    \draw[flow] (root.south east)
+        -- (acfamily.north);
+
+    % Exemples
+    \node[value] (dqn) at (-5,-0.1)
+    {\textbf{DQN}};
+
+    \node[policy] (pg) at (0,-0.1)
+    {\textbf{Policy Gradient}};
+
+    \node[actorcritic] (a2c) at (5,-0.1)
+    {\textbf{A2C / A3C}};
+
+    \node[actorcritic] (ddpg) at (5,-1.3)
+    {\textbf{DDPG}};
+
+    \node[actorcritic] (ppo) at (5,-2.5)
+    {\textbf{PPO}};
+
+    \draw[flow] (valuefamily.south) -- (dqn.north);
+    \draw[flow] (policyfamily.south) -- (pg.north);
+
+    \draw[flow] (acfamily.south)
+        -- (a2c.north);
+
+    \draw[flow] (a2c.south)
+        -- (ddpg.north);
+
+    \draw[flow] (ddpg.south)
+        -- (ppo.north);
+
+    % Note
+    \node[
+        draw=black!35,
+        fill=gray!5,
+        rounded corners=3pt,
+        text width=11cm,
+        align=center,
+        font=\scriptsize
+    ] at (0,-4)
+    {Classification simplifiée : les algorithmes présentés
+    illustrent différentes familles et ne constituent pas
+    une hiérarchie de performance.};
+
+    \end{tikzpicture}
+    }
+
+    \caption{Principales familles de méthodes en
+    Deep Reinforcement Learning.}
+    \label{fig:familles_methodes_drl}
+
+    \vspace{0.15cm}
+    \parbox{0.95\textwidth}{
+        \footnotesize
+        \textit{Source :} Élaboration personnelle à partir
+        des travaux de Mnih et al. (2015), Lillicrap et al.
+        (2015) et Schulman et al. (2017).
+    }
+\end{figure}

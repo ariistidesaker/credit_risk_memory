@@ -1,0 +1,116 @@
+%==============================================================================
+%  commandes.tex — Commandes personnalisées
+%==============================================================================
+
+%------------------------- Structure (titres non numérotés) -------------------
+% Chapitre non numéroté mais présent dans la table des matières
+% (introduction générale, introductions/conclusions de partie, conclusion…)
+\newcommand{\chapitreNonNumerote}[1]{%
+  \chapter*{#1}%
+  \phantomsection%
+  \addcontentsline{toc}{chapter}{#1}%
+  \markboth{#1}{#1}%
+}
+% Section non numérotée présente dans la table des matières
+\newcommand{\sectionNonNumerotee}[1]{%
+  \section*{#1}%
+  \phantomsection%
+  \addcontentsline{toc}{section}{#1}%
+}
+% Sous-section non numérotée présente dans la table des matières
+\newcommand{\sousSectionNonNumerotee}[1]{%
+  \subsection*{#1}%
+  \phantomsection%
+  \addcontentsline{toc}{subsection}{#1}%
+}
+
+%------------------------------- Aide à la rédaction --------------------------
+% \afaire{texte} : note visible en rouge (à supprimer avant le dépôt).
+% Pour masquer toutes les notes : remplacer la définition par
+%   \newcommand{\afaire}[1]{}
+\newcommand{\afaire}[1]{\textcolor{red}{\textbf{[À rédiger :} #1\textbf{]}}}
+
+% Figure provisoire (cadre gris) tant que l'image n'existe pas
+% Usage : \figureProvisoire{Légende}{label}
+\newcommand{\figureProvisoire}[2]{%
+  \begin{figure}[H]
+    \centering
+    \fbox{\parbox[c][4cm][c]{0.8\textwidth}{\centering\color{Gray}%
+      Figure à insérer}}
+    \caption{#1}\label{#2}
+  \end{figure}%
+}
+
+% Insertion d'une figure : \figure{fichier}{largeur}{légende}{label}
+\newcommand{\insererFigure}[4]{%
+  \begin{figure}[H]
+    \centering
+    \includegraphics[width=#2\textwidth]{#1}
+    \caption{#3}\label{#4}
+  \end{figure}%
+}
+
+% Encadré de synthèse / point clé
+\newtcolorbox{pointcle}[1][Point clé]{%
+  colback=NavyBlue!4, colframe=NavyBlue!70, fonttitle=\bfseries,
+  title=#1, breakable}
+
+%------------------------------- Mots techniques ------------------------------
+% Termes anglais en italique (convention typographique)
+\newcommand{\anglais}[1]{\textit{#1}}
+
+%-------------------------------- Mathématiques -------------------------------
+% Ensembles et opérateurs
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\E}{\mathbb{E}}
+\renewcommand{\P}{\mathbb{P}}
+\newcommand{\indic}{\mathbb{1}}
+\DeclareMathOperator*{\argmax}{arg\,max}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\DeclareMathOperator{\clip}{clip}
+\DeclareMathOperator{\softmax}{softmax}
+
+% Vecteurs / matrices
+\newcommand{\vect}[1]{\bm{#1}}
+\newcommand{\mat}[1]{\mathbf{#1}}
+
+% Apprentissage par renforcement (MDP)
+\newcommand{\Etats}{\mathcal{S}}        % espace d'états
+\newcommand{\Actions}{\mathcal{A}}      % espace d'actions
+\newcommand{\Trans}{\mathcal{P}}        % fonction de transition
+\newcommand{\Recomp}{\mathcal{R}}       % fonction de récompense
+\newcommand{\etat}{s_t}                  % état à l'instant t
+\newcommand{\action}{a_t}                  % action à l'instant t
+\newcommand{\recomp}{r_t}                  % récompense à l'instant t
+\newcommand{\pol}{\pi_{\theta}}         % politique paramétrée
+\newcommand{\polold}{\pi_{\theta_{\text{old}}}}
+\newcommand{\Vf}{V_{\phi}}              % fonction de valeur (critique)
+\newcommand{\Qf}{Q^{\pi}}               % fonction action-valeur
+\newcommand{\Av}{\hat{A}_t}             % avantage estimé
+\newcommand{\ratio}{r_t(\theta)}        % ratio de probabilités (PPO)
+
+% Données multimodales
+\newcommand{\xstruct}{\vect{x}^{\text{struct}}}   % données structurées
+\newcommand{\xtext}{\vect{x}^{\text{text}}}       % données textuelles
+\newcommand{\emb}{\vect{e}}                       % embedding (LLM gelé)
+\newcommand{\zfus}{\vect{z}}                      % représentation fusionnée
+
+% Risque de crédit
+\newcommand{\PD}{\text{PD}}     % probabilité de défaut
+\newcommand{\LGD}{\text{LGD}}   % perte en cas de défaut
+\newcommand{\EAD}{\text{EAD}}   % exposition au défaut
+\newcommand{\EL}{\text{EL}}     % perte attendue
+
+\newcommand{\source}[1]{%
+    \par\vspace{2pt}
+    \begin{flushleft}
+        \footnotesize\textit{Source : #1}
+    \end{flushleft}
+}
+
+\newcommand{\sousparagraphe}[2]{%
+    \par\medskip
+    \noindent\textbf{#1) #2}\par
+    \smallskip
+}

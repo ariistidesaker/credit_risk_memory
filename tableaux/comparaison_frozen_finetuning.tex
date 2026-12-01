@@ -1,0 +1,47 @@
+\begin{table}[htbp]
+    \centering
+    \caption{Comparaison entre l'approche Frozen LLM et le fine-tuning}
+    \label{tab:comparaison_frozen_finetuning}
+    \renewcommand{\arraystretch}{1.3}
+    \begin{tabular}{|p{3.2cm}|p{5.2cm}|p{5.2cm}|}
+        \hline
+        \textbf{Critères} &
+        \textbf{Frozen LLM} &
+        \textbf{Fine-tuning} \\
+        \hline
+        Paramètres du modèle &
+        Conservés fixes &
+        Modifiés pendant l'entraînement \\
+        \hline
+        Entraînement du LLM &
+        Non requis pour l'adaptation étudiée &
+        Nécessaire pour adapter les paramètres \\
+        \hline
+        Ressources de calcul &
+        Principalement liées à l'inférence &
+        Liées à l'entraînement et à l'inférence \\
+        \hline
+        Données spécifiques au domaine &
+        Peuvent être utilisées pour l'extraction et l'évaluation &
+        Peuvent être utilisées pour adapter le modèle \\
+        \hline
+        Adaptation au domaine &
+        Limitée par les capacités du modèle préentraîné et les traitements externes &
+        Peut être renforcée par l'apprentissage sur des données spécialisées \\
+        \hline
+        Reproductibilité &
+        Facilitée par la conservation des paramètres, sous réserve de maîtriser les autres configurations &
+        Dépend notamment des données, de l'entraînement et des paramètres utilisés \\
+        \hline
+        Complexité expérimentale &
+        Généralement plus faible pour la partie entraînement du LLM &
+        Plus élevée en raison de la procédure d'adaptation \\
+        \hline
+    \end{tabular}
+
+    \vspace{0.2cm}
+    \parbox{0.95\textwidth}{
+        \footnotesize
+        \textit{Source : Élaboration personnelle.}
+    }
+\end{table}

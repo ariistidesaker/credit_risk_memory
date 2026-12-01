@@ -1,0 +1,116 @@
+%==============================================================================
+%  MÉMOIRE DE FIN D'ÉTUDES
+%  Modélisation dynamique du risque de crédit par approche multimodale :
+%  Synergie entre les Large Language Models (LLM) et le Deep Reinforcement
+%  Learning (DRL)
+%------------------------------------------------------------------------------
+%  Compilation (biblatex + biber) :
+%     pdflatex main  ->  biber main  ->  pdflatex main  ->  pdflatex main
+%  ou simplement :  latexmk -pdf main.tex
+%  Sur Overleaf : Menu > Compiler = pdfLaTeX (biber est détecté automatiquement)
+%==============================================================================
+
+\documentclass[12pt,a4paper,oneside,openany]{book}
+
+%------------------------------- CONFIGURATION --------------------------------
+\input{configuration/packages}
+\input{configuration/commandes}
+\input{configuration/informations}
+
+\begin{document}
+
+%============================ PAGES PRÉLIMINAIRES =============================
+\frontmatter
+\pagestyle{plain}
+
+% La page de garde ne doit pas créer d'ancre PDF « page.i » :
+% elle n'est pas numérotée et la dédicace commence à la page i.
+\hypersetup{pageanchor=false}
+\input{pages_preliminaires/page_garde}
+\hypersetup{pageanchor=true}
+\input{pages_preliminaires/dedicace}
+\input{pages_preliminaires/remerciements}
+\input{pages_preliminaires/resume}
+\input{pages_preliminaires/abstract}
+
+% Tables et listes
+\tableofcontents
+\cleardoublepage
+
+% Les entrées sont ajoutées AVANT les listes afin que les liens
+% pointent vers la première page de chaque liste.
+\phantomsection
+\addcontentsline{toc}{chapter}{\listfigurename}
+\listoffigures
+\cleardoublepage
+
+\phantomsection
+\addcontentsline{toc}{chapter}{\listtablename}
+\listoftables
+\cleardoublepage
+
+\phantomsection
+\addcontentsline{toc}{chapter}{\listalgorithmname}
+\listofalgorithms
+\cleardoublepage
+
+\phantomsection
+\addcontentsline{toc}{chapter}{\lstlistlistingname}
+\lstlistoflistings
+\cleardoublepage
+
+\input{pages_preliminaires/sigles}
+\input{pages_preliminaires/glossaire}
+
+%=============================== CORPS DU MÉMOIRE =============================
+\mainmatter
+\pagestyle{fancy}
+
+% ----------------------------- Introduction générale --------------------------
+\input{introduction/introduction_generale}
+
+% ----------------------------------- PARTIE I ---------------------------------
+\part{Contexte, fondements et état de l'art}\label{part:1}
+\input{parties/partie1/introduction_partie}
+\input{parties/partie1/chapitre1}
+\input{parties/partie1/chapitre2}
+\input{parties/partie1/conclusion_partie}
+
+% ----------------------------------- PARTIE II --------------------------------
+\part{Conception et méthodologie du système proposé}\label{part:2}
+\input{parties/partie2/introduction_partie}
+\input{parties/partie2/chapitre3}
+\input{parties/partie2/chapitre4}
+\input{parties/partie2/chapitre5}
+
+% ---------------------------------- PARTIE III --------------------------------
+\part{Réalisation, expérimentation et validation}\label{part:3}
+\input{parties/partie3/introduction_partie}
+\input{parties/partie3/chapitre6}
+\input{parties/partie3/chapitre7}
+
+% ----------------------------- Conclusion générale ----------------------------
+\input{conclusion/conclusion_generale}
+
+%================================ BIBLIOGRAPHIE ===============================
+% Le style authoryear est défini dans configuration/packages.tex.
+% Pendant la préparation du mémoire, \nocite{*} permet d'afficher
+% les références déjà enregistrées dans references.bib.
+% À retirer pour la version finale si seules les références citées doivent apparaître.
+\cleardoublepage
+\nocite{*}
+\printbibliography[heading=bibintoc,title={Bibliographie}]
+
+%=================================== ANNEXES ==================================
+% Les annexes sont déclarées avant tout passage en backmatter,
+% afin que les chapitres soient correctement numérotés A, B et C.
+\appendix
+\renewcommand{\appendixname}{Annexe}
+\cleardoublepage
+\phantomsection
+\addcontentsline{toc}{part}{Annexes}
+\input{annexes/annexeA}
+\input{annexes/annexeB}
+\input{annexes/annexeC}
+
+\end{document}

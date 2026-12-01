@@ -1,0 +1,101 @@
+
+\begin{figure}[!htb]
+    \centering
+
+    \resizebox{0.78\textwidth}{!}{%
+    \begin{tikzpicture}[
+        node distance=1.5cm and 1.8cm,
+        bloc/.style={
+            rectangle,
+            rounded corners=4pt,
+            draw=blue!65,
+            fill=blue!8,
+            line width=0.9pt,
+            minimum width=4.2cm,
+            minimum height=1.1cm,
+            align=center,
+            font=\small
+        },
+        branche/.style={
+            rectangle,
+            rounded corners=4pt,
+            draw=teal!70!black,
+            fill=teal!8,
+            line width=0.9pt,
+            minimum width=4.3cm,
+            minimum height=1.1cm,
+            align=center,
+            font=\small
+        },
+        sortie/.style={
+            rectangle,
+            rounded corners=4pt,
+            draw=orange!80!black,
+            fill=orange!10,
+            line width=0.9pt,
+            minimum width=4.3cm,
+            minimum height=1.1cm,
+            align=center,
+            font=\small
+        },
+        fleche/.style={
+            -{Stealth[length=2.5mm]},
+            line width=1pt
+        }
+    ]
+
+    % Entrée
+    \node[bloc] (etat) {
+        \textbf{ÉTAT MULTIMODAL}\\
+        $\displaystyle S_t=[\mathbf{h}_t,\mathbf{c}_t]$
+    };
+
+    % Représentation interne
+    \node[bloc, below=of etat] (representation) {
+        \textbf{REPRÉSENTATION NEURONALE}\\
+        Extraction de caractéristiques
+    };
+
+    % Branches Actor et Critic
+    \node[branche, below left=1.5cm and 1.2cm of representation] (actor) {
+        \textbf{ACTOR}\\
+        Réseau de politique
+    };
+
+    \node[branche, below right=1.5cm and 1.2cm of representation] (critic) {
+        \textbf{CRITIC}\\
+        Réseau de valeur
+    };
+
+    % Sorties
+    \node[sortie, below=of actor] (politique) {
+        \textbf{POLITIQUE}\\
+        $\displaystyle \pi_\theta(a\mid S_t)$
+    };
+
+    \node[sortie, below=of critic] (valeur) {
+        \textbf{VALEUR DE L'ÉTAT}\\
+        $\displaystyle V_\phi(S_t)$
+    };
+
+    % Flèches
+    \draw[fleche] (etat) -- (representation);
+    \draw[fleche] (representation.south) -- ++(0,-0.45)
+        -| (actor.north);
+    \draw[fleche] (representation.south) -- ++(0,-0.45)
+        -| (critic.north);
+    \draw[fleche] (actor) -- (politique);
+    \draw[fleche] (critic) -- (valeur);
+
+    \end{tikzpicture}%
+    }
+
+    \caption{Architecture fonctionnelle de l'agent PPO fondée sur le modèle Actor-Critic}
+    \label{fig:architecture_actor_critic}
+
+    \vspace{0.2cm}
+    \parbox{0.95\textwidth}{
+        \footnotesize
+        \textit{Source : Élaboration personnelle.}
+    }
+\end{figure}

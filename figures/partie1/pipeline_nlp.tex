@@ -1,0 +1,65 @@
+
+% ============================================================
+% FIGURE : PIPELINE DE TRAITEMENT AUTOMATIQUE DU LANGAGE
+% Fichier : figures/partie1/pipeline_nlp.tex
+% Disposition : entonnoir vertical
+% ============================================================
+
+\begin{figure}[htbp]
+    \centering
+    \resizebox{0.82\textwidth}{!}{%
+    \begin{tikzpicture}[
+        >=Stealth,
+        stage/.style={
+            rectangle,
+            rounded corners=4pt,
+            draw=black!70,
+            thick,
+            minimum height=0.85cm,
+            align=center,
+            font=\small
+        },
+        flow/.style={
+            -{Stealth[length=2.5mm]},
+            thick,
+            draw=black!65
+        }
+    ]
+
+    % Etapes du traitement
+    \node[stage, fill=blue!8, text width=7cm]
+        (raw) at (0,0)
+        {\textbf{Document textuel brut}\\
+        Rapports, notes, publications, documents financiers};
+
+    \node[stage, fill=blue!12, text width=6.2cm]
+        (clean) at (0,-1.5)
+        {\textbf{Prétraitement}\\
+        Nettoyage, segmentation et normalisation};
+
+    \node[stage, fill=orange!12, text width=5.4cm]
+        (token) at (0,-3)
+        {\textbf{Tokenisation}\\
+        Découpage en unités linguistiques};
+
+    \node[stage, fill=orange!17, text width=4.6cm]
+        (repr) at (0,-4.5)
+        {\textbf{Représentation numérique}\\
+        BoW, TF-IDF ou embeddings};
+
+    \node[stage, fill=green!10, text width=3.8cm]
+        (result) at (0,-6)
+        {\textbf{Informations exploitables}\\
+        Vecteurs et caractéristiques textuelles};
+
+    % Connexions
+    \draw[flow] (raw) -- (clean);
+    \draw[flow] (clean) -- (token);
+    \draw[flow] (token) -- (repr);
+    \draw[flow] (repr) -- (result);
+
+    \end{tikzpicture}%
+    }
+    \caption{Principales étapes du traitement et de la représentation des données textuelles}
+    \label{fig:ch2-pipeline-nlp}
+\end{figure}

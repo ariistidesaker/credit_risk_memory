@@ -1,0 +1,50 @@
+\begin{table}[htbp]
+    \centering
+    \caption{Principales contraintes de confidentialité et mesures de protection envisagées}
+    \label{tab:contraintes_confidentialite}
+
+    \renewcommand{\arraystretch}{1.35}
+    \begin{tabular}{|p{3.2cm}|p{5cm}|p{6cm}|}
+        \hline
+        \textbf{Élément concerné} &
+        \textbf{Risque identifié} &
+        \textbf{Mesure envisagée} \\
+        \hline
+
+        Données structurées &
+        Exposition des informations financières et personnelles &
+        Minimisation des variables, pseudonymisation et contrôle des accès \\
+        \hline
+
+        Documents textuels &
+        Présence d'informations confidentielles dans les contenus &
+        Filtrage, préparation locale et suppression des informations non nécessaires \\
+        \hline
+
+        Frozen LLM &
+        Transmission de documents à un service externe &
+        Privilégier l'inférence locale lorsque les ressources et les conditions de licence le permettent \\
+        \hline
+
+        Représentations multimodales &
+        Conservation de représentations dérivées de données confidentielles &
+        Stockage contrôlé et limitation des accès \\
+        \hline
+
+        Environnement PPO &
+        Exposition des états, des transitions et des résultats expérimentaux &
+        Exécution dans un environnement maîtrisé et contrôle des fichiers générés \\
+        \hline
+
+        Journaux et résultats &
+        Divulgation involontaire d'informations confidentielles &
+        Limitation des informations enregistrées et vérification des résultats diffusés \\
+        \hline
+
+        \multicolumn{3}{|p{14.2cm}|}{
+            \footnotesize
+            \textit{Source : Élaboration personnelle.}
+        } \\
+        \hline
+    \end{tabular}
+\end{table}

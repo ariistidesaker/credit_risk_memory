@@ -1,0 +1,94 @@
+
+% ============================================================
+% FIGURE : BOUCLE D'INTERACTION EN APPRENTISSAGE PAR RENFORCEMENT
+% Fichier : figures/partie1/boucle_apprentissage_renforcement.tex
+% ============================================================
+
+\begin{figure}[htbp]
+    \centering
+
+    \begin{tikzpicture}[
+        >=Stealth,
+        font=\small,
+        agent/.style={
+            draw=purple!65!black,
+            fill=purple!10,
+            rounded corners=6pt,
+            thick,
+            minimum width=4cm,
+            minimum height=1.4cm,
+            align=center
+        },
+        environment/.style={
+            draw=blue!65!black,
+            fill=blue!9,
+            rounded corners=6pt,
+            thick,
+            minimum width=4cm,
+            minimum height=1.4cm,
+            align=center
+        },
+        information/.style={
+            draw=green!55!black,
+            fill=green!10,
+            rounded corners=3pt,
+            thick,
+            align=center,
+            minimum width=3.4cm,
+            minimum height=0.8cm
+        },
+        flow/.style={->,thick}
+    ]
+
+    % Agent
+    \node[agent] (agent) at (0,2.2)
+    {\textbf{AGENT}\\
+    \footnotesize Observe l'état et sélectionne une action};
+
+    % Environnement
+    \node[environment] (environment) at (0,-2.2)
+    {\textbf{ENVIRONNEMENT}\\
+    \footnotesize Applique l'action et évolue};
+
+    % Action : agent vers environnement
+    \draw[flow]
+        (agent.east)
+        -- ++(2.2,0)
+        |- (environment.east)
+        node[pos=0.25,right,align=left]
+        {\textbf{Action } \(A_t\)};
+
+    % État et récompense : environnement vers agent
+    \draw[flow]
+        (environment.west)
+        -- ++(-2.2,0)
+        |- (agent.west)
+        node[pos=0.25,left,align=right]
+        {\textbf{État suivant } \(S_{t+1}\)\\
+         \textbf{Récompense } \(R_{t+1}\)};
+
+    % Informations complémentaires
+    \node[information] (state) at (0,0)
+    {État courant \(S_t\)};
+
+    \draw[->,thick,dashed,gray]
+        (state.north) -- (agent.south);
+
+    \node[font=\scriptsize,align=center]
+        at (0,-1.0)
+        {Interaction répétée\\
+         et amélioration de la politique};
+
+    \end{tikzpicture}
+
+    \caption{Cycle d'interaction entre un agent et son
+    environnement dans l'apprentissage par renforcement.}
+    \label{fig:boucle_apprentissage_renforcement}
+
+    \vspace{0.15cm}
+    \parbox{0.95\textwidth}{
+        \footnotesize
+        \textit{Source :} Adaptation personnelle à partir
+        de Sutton et Barto (2018).
+    }
+\end{figure}

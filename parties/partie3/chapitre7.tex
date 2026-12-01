@@ -1,0 +1,322 @@
+%==============================================================================
+%  CHAPITRE 7 : Expérimentations, résultats et discussion
+%  Sections 7.5 à 7.11 : à rédiger à partir des résultats réels
+%  (tableaux générés par « creditrl report » dans artifacts/report/).
+%  Les tableaux de résultats contiennent des « ... » à remplacer par les
+%  valeurs mesurées ; aucune valeur ne doit être estimée ou inventée.
+%==============================================================================
+\chapter{Expérimentations, résultats et discussion}
+\label{chap:resultats}
+
+Ce chapitre évalue expérimentalement l'approche proposée. Il présente
+d'abord le protocole, le jeu de données, la configuration des
+expérimentations et les stratégies de référence. Il rapporte ensuite les
+résultats à trois niveaux : la qualité des informations extraites par le
+module Frozen LLM, l'apprentissage et la politique de l'agent PPO, et
+l'apport de l'approche multimodale dans son ensemble. Il interprète enfin
+ces résultats, les confronte aux hypothèses de recherche et en discute les
+limites.
+
+%------------------------------------------------------------------------------
+\section{Présentation du protocole expérimental}
+\label{sec:ch7-protocole}
+
+Le protocole applique la stratégie d'évaluation définie à la
+section~\ref{sec:ch5-metriques}. Il est organisé en trois niveaux, qui
+correspondent aux trois sections de résultats de ce chapitre et aux
+hypothèses de recherche.
+
+\begin{enumerate}
+    \item \textbf{Évaluation du module Frozen LLM} (section~\ref{sec:ch7-eval-llm}).
+    Les embeddings et les signaux extraits sont comparés à un échantillon
+    de documents annotés manuellement, selon les critères du
+    tableau~\ref{tab:criteres_evaluation_frozen_llm}. Ce niveau vérifie que
+    les informations transmises à l'agent sont fiables avant de mesurer
+    leur utilité (hypothèse H1).
+    \item \textbf{Évaluation de l'agent PPO} (section~\ref{sec:ch7-eval-drl}).
+    L'apprentissage est analysé à travers les courbes d'entraînement et la
+    stabilité entre graines, puis la politique apprise est examinée :
+    répartition des actions selon les profils de risque, sensibilité aux
+    poids de la récompense (hypothèse H4).
+    \item \textbf{Évaluation de l'approche multimodale} (section~\ref{sec:ch7-eval-multimodal}).
+    L'agent proposé est comparé aux six stratégies de référence sur
+    l'ensemble de test, avec des métriques prédictives pour la qualité de la
+    représentation et des métriques décisionnelles pour la gestion du risque
+    (hypothèses H2, H3 et H5).
+\end{enumerate}
+
+Quatre règles garantissent la validité des comparaisons. Les données sont
+découpées chronologiquement : les emprunteurs de l'ensemble de test sont
+observés sur une période postérieure à celle de l'apprentissage, et aucun
+document n'est utilisé avant sa date de disponibilité. Tous les choix
+(hyperparamètres, seuils des règles, dimension des embeddings) sont
+effectués sur l'ensemble de validation ; l'ensemble de test n'est utilisé
+qu'une fois. Toutes les stratégies sont évaluées sur les mêmes scénarios
+simulés, générés avec les mêmes graines, ce qui permet des comparaisons
+appariées. Enfin, chaque configuration apprenante est entraînée avec au
+moins cinq graines, et les résultats sont rapportés sous forme de moyennes
+assorties d'intervalles de confiance à 95\,\%.
+
+%------------------------------------------------------------------------------
+\section{Description du jeu de données expérimental}
+\label{sec:ch7-donnees}
+
+Les expérimentations reposent sur deux sources publiques, qui couvrent
+chacune l'une des modalités de l'approche.
+
+\paragraph{Données structurées.}
+Les données de crédit proviennent du \textit{Single-Family Loan-Level
+Dataset} de Freddie Mac \parencite{FreddieMac2024}, qui décrit les prêts
+immobiliers à taux fixe et à amortissement complet acquis ou garantis par
+cet organisme. Pour chaque prêt, il fournit les caractéristiques à
+l'origination et un historique mensuel de performance jusqu'à sa sortie du
+portefeuille : encours, nombre d'échéances en retard, modification
+éventuelle, motif et date de sortie, et pertes réalisées en cas de cession
+avec perte. L'étude utilise les fichiers échantillons, qui contiennent un
+tirage aléatoire simple de 50\,000 prêts par année d'origine complète, pour
+les années d'origine 2005 à 2011, dont 20\,000 prêts par année sont retenus
+par tirage aléatoire. Cette période inclut la crise des crédits
+hypothécaires de 2007 à 2009 et la reprise qui l'a suivie, ce qui offre des
+régimes de risque contrastés entre les ensembles d'apprentissage, de
+validation et de test. Le défaut est défini comme un retard d'au moins
+90 jours, une reprise du bien ou une sortie du portefeuille avec perte
+(section~\ref{sec:ch6-pipeline}). Le jeu de données ne contient ni les
+revenus courants ni les charges des emprunteurs : la situation financière
+est donc approchée par les variables à l'origination (score de crédit, taux
+d'endettement, ratios prêt/valeur) et par le comportement de paiement
+observé chaque mois.
+
+\paragraph{Documents textuels.}
+Les documents sont les rapports du Beige Book de la Réserve fédérale
+\parencite{FedBeigeBook}, publiés huit fois par an, qui décrivent pour
+chacun des douze districts la conjoncture régionale à partir d'entretiens
+avec des entreprises, des banques et des observateurs locaux : immobilier
+résidentiel et commercial, emploi, consommation, conditions de crédit,
+industrie. Les rapports de 2004 à 2015 sont utilisés. Chaque prêt est
+associé au district de la Réserve fédérale de l'État où se situe le bien
+financé, et, chaque mois, au dernier rapport publié pour ce district. Les
+signaux extraits relèvent donc des périmètres sectoriel et
+macroéconomique ; aucune information textuelle propre à un emprunteur
+n'est disponible dans des données publiques.
+
+\paragraph{Découpage.}
+L'ensemble d'apprentissage couvre les observations jusqu'à décembre 2010,
+l'ensemble de validation celles de 2011 et 2012, et l'ensemble de test celles
+de 2013 à 2015. Le tableau~\ref{tab:ch7-donnees} résume les caractéristiques
+du jeu de données obtenu.
+
+\afaire{statistiques descriptives à reporter depuis les manifestes des étapes prepare, text et features (manifest\_*.json)}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Statistiques descriptives du jeu de données}
+  \label{tab:ch7-donnees}
+  \begin{tabular}{@{}lr@{}}
+    \toprule
+    \textbf{Caractéristique} & \textbf{Valeur} \\
+    \midrule
+    Nombre d'emprunteurs                         & ... \\
+    Période couverte                             & ... \\
+    Nombre d'observations (emprunteur-période)   & ... \\
+    Variables structurées retenues               & ... \\
+    Documents textuels (et segments)             & ... \\
+    Taux de défaut                               & ... \\
+    Découpage apprentissage / validation / test  & ... \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+%------------------------------------------------------------------------------
+\section{Configuration des expérimentations}
+\label{sec:ch7-configuration}
+
+Les expérimentations sont exécutées sur la machine décrite au
+tableau~\ref{tab:ch6-materiel}. Le module Frozen LLM utilise BGE-M3 pour
+les embeddings et Qwen3-4B-Instruct pour l'extraction des signaux, avec
+des paramètres figés, une inférence en demi-précision et une température
+nulle pour le modèle génératif. Les embeddings sont projetés dans un
+espace de plus faible dimension par une analyse en composantes
+principales estimée sur l'ensemble d'apprentissage ; la dimension retenue
+est choisie sur l'ensemble de validation parmi 16, 32 et 64.
+
+L'agent PPO est entraîné avec les hyperparamètres initiaux du
+tableau~\ref{tab:hyperparametres_ppo}, ajustés sur l'ensemble de validation
+dans les plages indiquées. L'agent DQN utilise la même architecture de
+réseau, le même environnement et le même budget d'interactions, afin que
+les écarts observés tiennent aux algorithmes et non aux conditions
+d'entraînement. Les valeurs finales de tous les hyperparamètres sont
+données en annexe~\ref{annexe:C}.
+
+Chaque agent est entraîné pendant deux millions de transitions, collectées
+par huit copies de l'environnement. La politique déterministe est évaluée
+toutes les dix itérations sur 5\,000 scénarios de validation fixes, et le
+point de contrôle qui obtient le meilleur retour moyen est retenu. Le
+réglage des hyperparamètres de PPO explore douze combinaisons (coefficient
+d'entropie de 0, $10^{-3}$ ou $10^{-2}$ ; $\lambda$ de 0,90 ou 0,95 ; avec ou
+sans mise en forme de la récompense), avec des entraînements de 400\,000
+transitions sur une graine. L'évaluation finale porte sur 20\,000 scénarios
+de test, identiques pour toutes les stratégies.
+
+\afaire{compléter après les exécutions : combinaison retenue au réglage, durée moyenne d'un entraînement}
+
+%------------------------------------------------------------------------------
+\section{Définition des modèles de référence (baselines)}
+\label{sec:ch7-baselines}
+
+L'agent proposé est comparé aux six stratégies du
+tableau~\ref{tab:strategies_reference}. Les deux premières bornent le
+problème : la politique aléatoire (R0) vérifie que l'agent apprend
+réellement quelque chose, et la surveillance normale permanente (R1)
+mesure le coût d'une gestion sans aucune intervention.
+
+Les stratégies R2 et R3 représentent la pratique traditionnelle, qui
+associe un score de risque à des règles de décision fixes. Deux modèles de
+scoring sont entraînés pour estimer la probabilité de défaut à un horizon
+de douze mois : une régression logistique, référence du credit scoring
+(section~\ref{sec:ch1-scoring}), et un modèle de gradient boosting
+(XGBoost), réglé sur l'ensemble de validation. Le meilleur des deux, selon
+l'AUC de validation, alimente une règle à seuils $s_1 \leq s_2$ : en
+dessous de $s_1$, surveillance normale ($a_0$) ; entre $s_1$ et $s_2$,
+surveillance renforcée ($a_1$) si elle n'est pas déjà en cours ; au-delà de
+$s_2$, demande d'informations ($a_2$) lorsque la situation observée n'est
+pas à jour, réévaluation du risque ($a_3$) sinon, et orientation vers une
+mesure de gestion ($a_4$) dès qu'un retard est observé et que cette action
+est éligible. Les seuils sont choisis sur l'ensemble de validation, parmi
+une grille de valeurs, pour minimiser le coût total moyen dans le
+simulateur, ce qui place ces règles dans les meilleures conditions
+possibles. R2 utilise les seules variables
+structurées ; R3 utilise l'état multimodal, ce qui isole l'apport des
+textes indépendamment de l'apprentissage séquentiel.
+
+Les stratégies R4 et R5 sont des agents apprenants. R4 est un agent PPO
+dont l'état est privé de sa composante textuelle : la comparaison avec
+l'agent proposé mesure l'apport des textes dans un cadre séquentiel. R5
+est un agent DQN qui observe le même état multimodal que l'agent proposé :
+la comparaison mesure l'apport de l'algorithme PPO lui-même.
+
+%------------------------------------------------------------------------------
+\section{Évaluation du module Frozen LLM}
+\label{sec:ch7-eval-llm}
+
+\subsection{Évaluation des représentations sémantiques}
+\label{subsec:ch7-representations}
+\afaire{résultats : similarité vs jugements humains, P@k et R@k, comparaison BGE-M3 / Qwen3-Embedding-0.6B}
+
+\subsection{Évaluation des signaux qualitatifs extraits}
+\label{subsec:ch7-signaux}
+\afaire{résultats : précision, rappel et F1 par catégorie, kappa de Cohen, analyse des erreurs}
+
+\subsection{Analyse de la contribution des données textuelles}
+\label{subsec:ch7-contribution-texte}
+\afaire{résultats : comparaison des modèles de scoring structuré vs multimodal (tableau ci-dessous)}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Qualité prédictive des représentations structurée et multimodale sur l'ensemble de test}
+  \label{tab:ch7-predictif}
+  \small
+  \begin{tabular}{@{}llcccc@{}}
+    \toprule
+    \textbf{Modèle} & \textbf{Représentation} & \textbf{AUC} & \textbf{Gini} & \textbf{KS} & \textbf{Brier} \\
+    \midrule
+    Régression logistique & Structurée  & ... & ... & ... & ... \\
+    Régression logistique & Multimodale & ... & ... & ... & ... \\
+    XGBoost               & Structurée  & ... & ... & ... & ... \\
+    XGBoost               & Multimodale & ... & ... & ... & ... \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+%------------------------------------------------------------------------------
+\section{Évaluation du modèle de Deep Reinforcement Learning}
+\label{sec:ch7-eval-drl}
+
+\subsection{Évaluation de l'apprentissage de l'agent PPO}
+\label{subsec:ch7-apprentissage}
+\figureProvisoire{Évolution du retour moyen par épisode au cours de l'entraînement (moyenne et intervalle de confiance sur les graines)}{fig:ch7-courbe-apprentissage}
+\afaire{analyse de l'apprentissage : convergence, entropie, divergence KL, stabilité entre graines}
+
+\subsection{Analyse de la fonction de récompense}
+\label{subsec:ch7-recompense}
+\afaire{décomposition du coût par composante, sensibilité aux poids lambda}
+
+\subsection{Évaluation de la politique décisionnelle}
+\label{subsec:ch7-politique}
+\afaire{répartition des actions par profil de risque, délai de détection, exemples de trajectoires}
+
+%------------------------------------------------------------------------------
+\section{Évaluation de l'approche multimodale proposée}
+\label{sec:ch7-eval-multimodal}
+
+\subsection{Comparaison entre données structurées seules et données multimodales}
+\label{subsec:ch7-struct-vs-multi}
+\afaire{comparaison R4 / agent proposé et R2 / R3}
+
+\subsection{Comparaison avec les approches traditionnelles}
+\label{subsec:ch7-vs-traditionnel}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Performance décisionnelle des stratégies sur l'ensemble de test (moyenne sur les graines)}
+  \label{tab:ch7-comparaison}
+  \small
+  \begin{tabularx}{\textwidth}{@{}l *{5}{>{\centering\arraybackslash}X}@{}}
+    \toprule
+    \textbf{Stratégie} & \textbf{Retour moyen} & \textbf{Pertes de crédit}
+      & \textbf{Coûts de suivi et d'intervention} & \textbf{Défauts précédés d'une intervention}
+      & \textbf{Délai de détection} \\
+    \midrule
+    R0 -- Aléatoire                  & ... & ... & ... & ... & ... \\
+    R1 -- Surveillance normale       & ... & ... & ... & ... & ... \\
+    R2 -- Règles, structuré          & ... & ... & ... & ... & ... \\
+    R3 -- Règles, multimodal         & ... & ... & ... & ... & ... \\
+    R4 -- PPO, structuré             & ... & ... & ... & ... & ... \\
+    R5 -- DQN, multimodal            & ... & ... & ... & ... & ... \\
+    \textbf{PPO multimodal (proposé)} & \textbf{...} & \textbf{...} & \textbf{...} & \textbf{...} & \textbf{...} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\afaire{analyse des écarts et tests statistiques appariés}
+
+\subsection{Analyse de l'apport de la combinaison Frozen LLM et PPO}
+\label{subsec:ch7-apport-combinaison}
+\afaire{apport de la combinaison}
+
+%------------------------------------------------------------------------------
+\section{Analyse et interprétation des résultats}
+\label{sec:ch7-interpretation}
+\afaire{interprétation}
+
+%------------------------------------------------------------------------------
+\section{Discussion des résultats et confrontation aux hypothèses}
+\label{sec:ch7-hypotheses}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Confrontation des résultats aux hypothèses de recherche}
+  \label{tab:ch7-hypotheses}
+  \small
+  \begin{tabularx}{\textwidth}{@{}l X X c@{}}
+    \toprule
+    \textbf{Hypothèse} & \textbf{Comparaison utilisée} & \textbf{Résultat observé} & \textbf{Statut} \\
+    \midrule
+    H1 & Évaluation des signaux ; scoring structuré vs multimodal & ... & ... \\
+    H2 & R4 vs PPO multimodal ; R2 vs R3 & ... & ... \\
+    H3 & R2 et R3 vs agents apprenants & ... & ... \\
+    H4 & Stabilité de PPO ; R5 vs PPO multimodal & ... & ... \\
+    H5 & Agent proposé vs ensemble des références & ... & ... \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+\afaire{discussion}
+
+%------------------------------------------------------------------------------
+\section{Limites de l'approche proposée et perspectives d'amélioration}
+\label{sec:ch7-limites}
+\afaire{limites et perspectives}
+
+%------------------------------------------------------------------------------
+\section{Synthèse}
+\label{sec:ch7-synthese}
+\afaire{synthèse du chapitre 7}

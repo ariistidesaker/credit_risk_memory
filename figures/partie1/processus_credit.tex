@@ -1,0 +1,58 @@
+
+%==============================================================================
+% FIGURE : PROCESSUS TRADITIONNEL D'OCTROI ET DE SUIVI DU CREDIT
+% Fichier : figures/partie1/processus_credit.tex
+%==============================================================================
+
+\begin{tikzpicture}[
+    node distance=0.65cm,
+    etape/.style={
+        rectangle,
+        rounded corners=3pt,
+        draw=black,
+        thick,
+        align=center,
+        text width=3.1cm,
+        minimum height=1.65cm,
+        inner sep=7pt,
+        font=\small
+    },
+    fleche/.style={
+        -{Stealth[length=2.5mm]},
+        thick
+    }
+]
+
+\node[etape] (dossier) {
+    \textbf{1. Étude du dossier}\\[3pt]
+    Collecte des informations\\
+    Vérification des pièces\\
+    Analyse du besoin
+};
+
+\node[etape, right=of dossier] (solvabilite) {
+    \textbf{2. Analyse de la solvabilité}\\[3pt]
+    Revenus et charges\\
+    Endettement\\
+    Capacité de remboursement
+};
+
+\node[etape, right=of solvabilite] (decision) {
+    \textbf{3. Décision d'octroi}\\[3pt]
+    Acceptation ou refus\\
+    Conditions du crédit\\
+    Validation
+};
+
+\node[etape, right=of decision] (suivi) {
+    \textbf{4. Suivi du crédit}\\[3pt]
+    Suivi des échéances\\
+    Surveillance du risque\\
+    Gestion des incidents
+};
+
+\draw[fleche] (dossier) -- (solvabilite);
+\draw[fleche] (solvabilite) -- (decision);
+\draw[fleche] (decision) -- (suivi);
+
+\end{tikzpicture}

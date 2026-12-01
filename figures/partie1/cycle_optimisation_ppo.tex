@@ -1,0 +1,128 @@
+\begin{figure}[H]
+    \centering
+    \resizebox{0.95\textwidth}{!}{%
+    \begin{tikzpicture}[
+        >=Stealth,
+        node distance=1.5cm and 1.8cm,
+        process/.style={
+            rectangle,
+            rounded corners=3pt,
+            draw=black!70,
+            thick,
+            fill=blue!5,
+            minimum width=3.5cm,
+            minimum height=1.05cm,
+            align=center
+        },
+        actor/.style={
+            rectangle,
+            rounded corners=3pt,
+            draw=blue!70!black,
+            thick,
+            fill=blue!10,
+            minimum width=3.6cm,
+            minimum height=1.1cm,
+            align=center
+        },
+        critic/.style={
+            rectangle,
+            rounded corners=3pt,
+            draw=orange!70!black,
+            thick,
+            fill=orange!12,
+            minimum width=3.6cm,
+            minimum height=1.1cm,
+            align=center
+        },
+        result/.style={
+            rectangle,
+            rounded corners=3pt,
+            draw=green!50!black,
+            thick,
+            fill=green!8,
+            minimum width=3.7cm,
+            minimum height=1.05cm,
+            align=center
+        },
+        flow/.style={
+            ->,
+            thick,
+            draw=black!75
+        }
+    ]
+
+    % Collecte des expériences
+    \node[process] (env) {
+        \textbf{Environnement}\\
+        États, actions et récompenses
+    };
+
+    \node[process, below=of env] (buffer) {
+        \textbf{Collecte des trajectoires}\\
+        \((s_t,a_t,r_{t+1},s_{t+1})\)
+    };
+
+    \node[process, below=of buffer] (gae) {
+        \textbf{Calcul des avantages}\\
+        Estimation GAE
+    };
+
+    % Deux branches Actor et Critic
+    \node[actor, below left=1.7cm and 0.6cm of gae] (actor) {
+        \textbf{Actor}\\
+        Optimisation de \(L^{CLIP}\)
+    };
+
+    \node[critic, below right=1.7cm and 0.6cm of gae] (critic) {
+        \textbf{Critic}\\
+        Minimisation de \(L^{VF}\)
+    };
+
+    \node[result, below=2cm of gae] (update) {
+        \textbf{Mise à jour des paramètres}\\
+        Politique et fonction de valeur
+    };
+
+    \node[process, below=of update] (policy) {
+        \textbf{Nouvelle politique}\\
+        \(\pi_{\theta_{\mathrm{nouveau}}}\)
+    };
+
+    % Flux principaux
+    \draw[flow] (env) -- (buffer);
+    \draw[flow] (buffer) -- (gae);
+
+    \draw[flow] (gae.south) -- ++(0,-0.45)
+        -| (actor.north);
+
+    \draw[flow] (gae.south) -- ++(0,-0.45)
+        -| (critic.north);
+
+    \draw[flow] (actor.south) -- ++(0,-0.55)
+        -| (update.west);
+
+    \draw[flow] (critic.south) -- ++(0,-0.55)
+        -| (update.east);
+
+    \draw[flow] (update) -- (policy);
+
+    % Retour vers l'environnement
+    \draw[flow, dashed]
+        (policy.west) -- ++(-1.5,0)
+        |- ([xshift=-1.5cm]env.west)
+        -- (env.west);
+
+    \node[align=center, font=\small]
+        at ([xshift=-2.5cm,yshift=-1.2cm]policy.west)
+        {Nouvelle itération\\de collecte};
+
+    \end{tikzpicture}%
+    }
+    \caption{Cycle général de collecte et d'optimisation de l'algorithme PPO}
+    \label{fig:cycle_optimisation_ppo}
+    \par\smallskip
+    \parbox{0.95\textwidth}{
+        \footnotesize
+        Source : adapté de Schulman et al. (2017).
+    }
+\end{figure}

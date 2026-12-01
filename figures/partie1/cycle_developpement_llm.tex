@@ -1,0 +1,190 @@
+
+% ============================================================
+% FIGURE : CYCLE DE DEVELOPPEMENT ET D'UTILISATION D'UN LLM
+% Fichier : figures/partie1/cycle_developpement_llm.tex
+% ============================================================
+
+\begin{figure}[htbp]
+    \centering
+
+    \resizebox{\textwidth}{!}{
+    \begin{tikzpicture}[
+        >=Stealth,
+        font=\small,
+        node distance=0.8cm and 1.1cm,
+        process/.style={
+            draw,
+            rounded corners=4pt,
+            thick,
+            minimum width=3.2cm,
+            minimum height=0.9cm,
+            align=center
+        },
+        data/.style={
+            process,
+            fill=blue!8,
+            draw=blue!65!black
+        },
+        model/.style={
+            process,
+            fill=purple!10,
+            draw=purple!65!black
+        },
+        adaptation/.style={
+            process,
+            fill=orange!12,
+            draw=orange!70!black
+        },
+        inference/.style={
+            process,
+            fill=green!10,
+            draw=green!55!black
+        },
+        result/.style={
+            process,
+            fill=cyan!10,
+            draw=cyan!60!black
+        },
+        flow/.style={
+            ->,
+            thick
+        },
+        optional/.style={
+            ->,
+            thick,
+            dashed,
+            orange!80!black
+        }
+    ]
+
+    % ------------------------------------------------
+    % 1. PRE-ENTRAINEMENT
+    % ------------------------------------------------
+
+    \node[data] (corpus) at (0,3.2)
+    {Grands corpus textuels\\
+     \footnotesize Livres, articles, documents web};
+
+    \node[model] (pretraining) at (0,1.6)
+    {Pré-entraînement\\
+     \footnotesize Apprentissage auto-supervisé};
+
+    \node[model] (llm) at (0,0)
+    {LLM pré-entraîné\\
+     \footnotesize Représentations générales du langage};
+
+    \draw[flow] (corpus) -- (pretraining);
+    \draw[flow] (pretraining) -- (llm);
+
+    % ------------------------------------------------
+    % 2. BRANCHE D'ADAPTATION
+    % ------------------------------------------------
+
+    \node[adaptation] (finetuning) at (5.1,2.1)
+    {Fine-tuning supervisé};
+
+    \node[adaptation] (instruction) at (5.1,0.7)
+    {Instruction tuning};
+
+    \node[adaptation] (alignment) at (5.1,-0.7)
+    {Alignement par préférences};
+
+    \node[model] (adapted) at (5.1,-2.2)
+    {Modèle adapté};
+
+    \draw[optional] (llm.east)
+        to[out=15,in=180] (finetuning.west);
+
+    \draw[optional] (llm.east)
+        to[out=0,in=180] (instruction.west);
+
+    \draw[optional] (llm.east)
+        to[out=-20,in=180] (alignment.west);
+
+    \draw[flow] (finetuning.south)
+        to[out=-90,in=90] (adapted.north);
+
+    \draw[flow] (instruction.south)
+        -- (adapted.north);
+
+    \draw[flow] (alignment.south)
+        to[out=-90,in=0] (adapted.east);
+
+    % ------------------------------------------------
+    % 3. UTILISATION ET INFERENCE
+    % ------------------------------------------------
+
+    \node[inference] (prompt) at (10.1,1.5)
+    {Prompting\\
+     \footnotesize Instructions et contexte};
+
+    \node[inference] (inference) at (10.1,-0.5)
+    {Inférence\\
+     \footnotesize Exécution de la tâche};
+
+    \node[result] (output) at (10.1,-2.2)
+    {Sorties du modèle\\
+     \footnotesize Texte, résumé, informations extraites};
+
+    % Utilisation directe du modèle pré-entraîné
+    \draw[flow] (llm.east)
+        to[out=0,in=180] (prompt.west);
+
+    % Utilisation du modèle adapté
+    \draw[flow] (adapted.east)
+        to[out=0,in=180] (inference.west);
+
+    % Le prompt alimente l'inférence
+    \draw[flow] (prompt.south) -- (inference.north);
+
+    % Résultats
+    \draw[flow] (inference.south) -- (output.north);
+
+    % ------------------------------------------------
+    % 4. ANNOTATIONS
+    % ------------------------------------------------
+
+    \node[font=\scriptsize,text=orange!80!black]
+        at (5.1,3.15)
+        {Adaptation facultative};
+
+    \node[font=\scriptsize,text=green!50!black]
+        at (10.1,2.55)
+        {Utilisation sans réentraînement};
+
+    % ------------------------------------------------
+    % 5. LEGENDE
+    % ------------------------------------------------
+
+    \node[
+        draw=orange!70!black,
+        fill=orange!12,
+        rounded corners=2pt,
+        minimum width=0.35cm,
+        minimum height=0.2cm
+    ] at (2.2,-3.4) {};
+
+    \node[anchor=west,font=\scriptsize]
+        at (2.5,-3.4)
+        {Étapes d'adaptation};
+
+    \draw[optional] (5.3,-3.4) -- (6.0,-3.4);
+
+    \node[anchor=west,font=\scriptsize]
+        at (6.1,-3.4)
+        {Adaptation facultative};
+
+    \draw[flow] (8.5,-3.4) -- (9.2,-3.4);
+
+    \node[anchor=west,font=\scriptsize]
+        at (9.3,-3.4)
+        {Flux d'utilisation};
+
+    \end{tikzpicture}
+    }
+
+    \caption{Principales étapes de développement,
+    d'adaptation et d'utilisation d'un Large Language Model.}
+    \label{fig:cycle_developpement_llm}
+
+\end{figure}

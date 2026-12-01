@@ -1,0 +1,74 @@
+
+\begin{figure}[htbp]
+    \centering
+    \begin{tikzpicture}[
+        node distance=2.8cm,
+        bloc/.style={
+            rectangle,
+            rounded corners=5pt,
+            draw=#1,
+            fill=#1!10,
+            line width=1pt,
+            minimum width=5cm,
+            minimum height=1.5cm,
+            align=center,
+            font=\sffamily
+        },
+        fleche/.style={
+            -{Stealth[length=3mm]},
+            line width=1.1pt
+        },
+        etiquette/.style={
+            fill=white,
+            inner sep=3pt,
+            font=\small
+        }
+    ]
+
+    % Environnement
+    \node[bloc=blue] (env) {
+        \textbf{\large ENVIRONNEMENT}\\
+        \small Évolution de la situation de l'emprunteur
+    };
+
+    % Agent
+    \node[bloc=green, below=of env] (agent) {
+        \textbf{\large AGENT}\\
+        \small Politique de décision
+    };
+
+    % État transmis à l'agent
+    \draw[fleche, blue]
+        (env.south west) -- (agent.north west)
+        node[midway, left=5mm, etiquette]
+        {$S_t$};
+
+    % Action transmise à l'environnement
+    \draw[fleche, green]
+        (agent.north east) -- (env.south east)
+        node[midway, right=5mm, etiquette]
+        {$A_t$};
+
+    % Récompense et nouvel état
+    \node[below=1.8cm of agent, align=center, font=\small] (retour) {
+        \textbf{Retour de l'environnement}\\[2mm]
+        Récompense : $R_{t+1}$\\
+        Nouvel état : $S_{t+1}$
+    };
+
+    \draw[fleche, gray]
+        (retour.north) -- (agent.south)
+        node[midway, right=3mm, etiquette]
+        {Retour d'expérience};
+
+    \end{tikzpicture}
+
+    \caption{Principe d'interaction entre l'agent et l'environnement dans un processus décisionnel de Markov}
+    \label{fig:processus_decisionnel_mdp}
+
+    \vspace{0.2cm}
+    \parbox{0.95\textwidth}{
+        \footnotesize
+        \textit{Source : Élaboration personnelle.}
+    }
+\end{figure}

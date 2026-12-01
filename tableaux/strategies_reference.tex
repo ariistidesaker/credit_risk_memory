@@ -1,0 +1,38 @@
+\begin{table}[!htb]
+    \centering
+    \caption{Stratégies de référence et rôle de chacune dans l'évaluation}
+    \label{tab:strategies_reference}
+
+    \renewcommand{\arraystretch}{1.15}
+    \small
+    \begin{tabular}{|p{1.4cm}|p{5.4cm}|p{2.2cm}|p{4.2cm}|}
+        \hline
+        \textbf{Code} &
+        \textbf{Stratégie} &
+        \textbf{État observé} &
+        \textbf{Rôle dans l'évaluation} \\
+        \hline
+        R0 & Politique aléatoire & -- & Contrôle de cohérence (borne inférieure) \\
+        \hline
+        R1 & Surveillance normale permanente ($a_0$ à chaque période) & -- & Coût de référence sans intervention \\
+        \hline
+        R2 & Règles à seuils sur une probabilité de défaut estimée (régression logistique, gradient boosting) & Structuré & Pratique statique traditionnelle (H3) \\
+        \hline
+        R3 & Mêmes règles, probabilité estimée à partir de l'état multimodal & Multimodal & Apport des textes sans apprentissage séquentiel (H1, H3) \\
+        \hline
+        R4 & Agent PPO & Structuré seul & Ablation de la composante textuelle (H2) \\
+        \hline
+        R5 & Agent DQN & Multimodal & Algorithme alternatif (H4) \\
+        \hline
+        \textbf{Proposé} & \textbf{Agent PPO} & \textbf{Multimodal} & \textbf{Approche intégrée (H5)} \\
+        \hline
+    \end{tabular}
+
+    \vspace{0.2cm}
+    \parbox{0.95\textwidth}{
+        \footnotesize
+        \textit{Source : Élaboration personnelle. Les seuils des règles R2 et R3 sont
+        optimisés sur l'ensemble de validation, au même titre que les
+        hyperparamètres des agents.}
+    }
+\end{table}

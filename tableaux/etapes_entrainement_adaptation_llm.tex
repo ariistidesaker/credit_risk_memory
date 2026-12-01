@@ -1,0 +1,70 @@
+% ============================================================
+% TABLEAU : ETAPES D'ENTRAINEMENT ET D'ADAPTATION DES LLM
+% Fichier : tableaux/etapes_entrainement_adaptation_llm.tex
+% ============================================================
+
+\begin{table}[htbp]
+    \centering
+    \caption{Principales étapes d'entraînement et d'adaptation
+    des modèles de langage}
+    \label{tab:etapes_entrainement_adaptation_llm}
+
+    \renewcommand{\arraystretch}{1.4}
+    \small
+
+    \begin{tabular}{|p{2.7cm}|p{4.0cm}|p{3.3cm}|p{4.0cm}|}
+        \hline
+        \textbf{Étape} &
+        \textbf{Principe} &
+        \textbf{Modification des paramètres} &
+        \textbf{Résultat recherché} \\
+        \hline
+
+        Pré-entraînement &
+        Apprentissage à partir de grands corpus textuels
+        avec un objectif auto-supervisé. &
+        Mise à jour des paramètres du modèle. &
+        Acquisition de représentations et de capacités
+        générales de traitement du langage. \\
+        \hline
+
+        Fine-tuning supervisé &
+        Adaptation du modèle à une tâche à partir
+        d'exemples annotés. &
+        Mise à jour de tout ou partie des paramètres. &
+        Amélioration des performances sur une tâche
+        ou un domaine particulier. \\
+        \hline
+
+        Instruction tuning &
+        Entraînement à partir d'instructions et
+        de réponses attendues. &
+        Mise à jour des paramètres du modèle. &
+        Amélioration du suivi des consignes formulées
+        en langage naturel. \\
+        \hline
+
+        Alignement par préférences &
+        Adaptation du comportement à partir
+        de préférences ou d'évaluations humaines. &
+        Mise à jour selon la méthode d'alignement
+        utilisée. &
+        Rapprochement des réponses produites
+        des préférences recherchées. \\
+        \hline
+
+        Inférence avec prompting &
+        Utilisation du modèle avec une instruction,
+        un contexte ou des exemples. &
+        Aucune mise à jour nécessaire des paramètres
+        du modèle. &
+        Exécution d'une tâche à partir des informations
+        fournies dans le contexte. \\
+        \hline
+    \end{tabular}
+
+    \vspace{0.2cm}
+    \footnotesize
+    \textit{Source : Élaboration personnelle à partir de
+    Brown et al. (2020), Ouyang et al. (2022) et Minaee et al. (2024).}
+\end{table}

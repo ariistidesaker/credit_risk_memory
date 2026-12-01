@@ -1,0 +1,733 @@
+%==============================================================================
+%  CHAPITRE 6 : Implémentation et intégration du système
+%  Sections 6.3 à 6.7 rédigées à partir du code (dépôt credit-llm-drl).
+%  6.9.6 : captures d'écran à ajouter après exécution sur les données réelles.
+%==============================================================================
+\chapter{Implémentation et intégration du système}
+\label{chap:implementation}
+
+Ce chapitre décrit la réalisation du système conçu dans la deuxième
+partie. Il présente l'environnement matériel et logiciel, les
+technologies retenues et leur rôle, puis l'implémentation de chaque
+module : pipeline de données, module Frozen LLM, environnement de
+simulation et agent PPO. Il détaille enfin l'architecture logicielle de la
+solution et son déploiement sous la forme d'une application de
+démonstration exécutée localement.
+
+%------------------------------------------------------------------------------
+\section{Environnement de développement}
+\label{sec:ch6-environnement}
+
+\subsection{Environnement matériel}
+\label{subsec:ch6-materiel}
+
+Le système est développé et évalué sur un ordinateur portable unique, dont
+les caractéristiques sont présentées au tableau~\ref{tab:ch6-materiel}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Caractéristiques de l'environnement matériel}
+  \label{tab:ch6-materiel}
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    \textbf{Composant} & \textbf{Caractéristique} \\
+    \midrule
+    Ordinateur             & MSI Stealth A18 AI+ (portable) \\
+    Processeur (CPU)       & AMD Ryzen AI 9 HX 370 (12 cœurs, 24 threads) \\
+    Mémoire vive (RAM)     & 64 Go DDR5 \\
+    Carte graphique (GPU)  & NVIDIA GeForce RTX 5080 Laptop GPU, 16 Go GDDR7 \\
+    Stockage               & SSD NVMe 2 To \\
+    Système d'exploitation & Windows 11 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\afaire{vérifier la référence exacte du processeur, la capacité du SSD et l'édition de Windows}
+
+Cette configuration permet d'exécuter l'ensemble du système en local,
+conformément au principe retenu au chapitre~\ref{chap:architecture}. Les
+16 Go de mémoire vidéo suffisent pour charger simultanément les deux
+modèles du module Frozen LLM : le modèle génératif Qwen3-4B-Instruct
+occupe environ 8 Go en demi-précision (quatre milliards de paramètres
+codés sur deux octets), et le modèle d'embeddings BGE-M3, d'un peu plus
+d'un demi-milliard de paramètres, environ 1 Go. L'agent PPO, composé de
+réseaux de petite taille, sollicite peu le GPU ; le coût de son
+entraînement tient surtout à la simulation, exécutée sur le processeur.
+Les 64 Go de mémoire vive permettent de conserver en mémoire les
+historiques mensuels et les représentations précalculées d'un échantillon
+important d'emprunteurs.
+
+\subsection{Environnement logiciel}
+\label{subsec:ch6-logiciel}
+
+Le développement est réalisé sous Ubuntu, exécuté par le sous-système
+Windows pour Linux (WSL~2). Ce choix donne accès au GPU par CUDA tout en
+offrant un environnement Linux identique à celui des conteneurs Docker
+utilisés pour le déploiement. Le langage principal est Python~3.12.
+
+La carte RTX 5080 appartient à l'architecture Blackwell, qui impose une
+contrainte de version : elle n'est prise en charge qu'à partir de PyTorch
+2.7, dans ses versions compilées pour CUDA 12.8 ou ultérieure. Les
+versions antérieures ne disposent pas des noyaux de calcul nécessaires et
+ne peuvent pas utiliser le GPU. L'environnement repose donc sur PyTorch
+2.7 ou plus récent (version CUDA 12.8) et sur un pilote NVIDIA à jour.
+
+\subsection{Configuration de l'environnement de travail}
+\label{subsec:ch6-configuration}
+
+Le code est versionné avec Git. Les dépendances sont installées dans un
+environnement virtuel Python dédié, décrit par un fichier de dépendances
+dont toutes les versions sont figées ; la liste complète figure en
+annexe~\ref{annexe:C}. Chaque expérience est décrite par un fichier de
+configuration YAML qui regroupe les chemins des données, les versions des
+modèles, les hyperparamètres et les graines aléatoires : une expérience
+est ainsi entièrement définie par son fichier de configuration et la
+version du code. Les courbes d'apprentissage et les métriques sont
+enregistrées localement, sans service externe. Les données, les modèles
+de langage et les résultats restent sur la machine, conformément aux
+contraintes de confidentialité du chapitre~\ref{chap:architecture}.
+
+%------------------------------------------------------------------------------
+\section{Technologies de développement}
+\label{sec:ch6-technologies}
+
+Le tableau~\ref{tab:ch6-technologies} récapitule les technologies
+retenues et leur rôle dans le système.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Technologies retenues et rôle dans le système}
+  \label{tab:ch6-technologies}
+  \small
+  \begin{tabularx}{\textwidth}{@{}l l X@{}}
+    \toprule
+    \textbf{Domaine} & \textbf{Technologie} & \textbf{Rôle} \\
+    \midrule
+    Langage            & Python 3.12                 & Langage principal de l'ensemble des modules \\
+    Données            & pandas, NumPy, Apache Parquet & Chargement, transformation et stockage des données \\
+    Apprentissage      & scikit-learn, XGBoost       & Prétraitement, modèles de scoring de référence, métriques \\
+    Deep Learning      & PyTorch ($\geq$ 2.7, CUDA 12.8) & Réseaux de l'agent, inférence des modèles de langage \\
+    NLP                & Hugging Face Transformers   & Chargement et inférence de Qwen3-4B-Instruct \\
+    NLP                & Sentence-Transformers       & Calcul des embeddings avec BGE-M3 \\
+    NLP                & BeautifulSoup, Pydantic     & Extraction du texte des pages HTML, validation des sorties JSON \\
+    Renforcement       & Gymnasium                   & Interface du simulateur de crédit \\
+    Renforcement       & TorchRL, TensorDict         & Implémentation de PPO et de DQN \\
+    Application        & FastAPI, Streamlit          & Service d'inférence et interface de démonstration \\
+    Déploiement        & Docker, Docker Compose      & Conteneurisation et orchestration locale \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Langages de programmation utilisés}
+\label{subsec:ch6-langages}
+
+Python est utilisé pour l'ensemble du système, de la préparation des
+données à l'application de démonstration. Il concentre l'écosystème de
+référence en apprentissage automatique, en traitement du langage et en
+apprentissage par renforcement, ce qui évite les ruptures entre modules.
+Les configurations sont écrites en YAML et les échanges entre services
+utilisent le format JSON.
+
+\subsection{Bibliothèques de traitement et d'analyse des données}
+\label{subsec:ch6-biblio-donnees}
+
+pandas et NumPy assurent la manipulation des données tabulaires et
+numériques ; le format colonnaire Parquet sert au stockage des tables
+intermédiaires, avec un partitionnement par période qui accélère la
+construction des états. scikit-learn \parencite{Pedregosa2011} fournit
+les transformations (imputation, encodage, standardisation, réduction de
+dimension), la régression logistique et les métriques d'évaluation.
+XGBoost \parencite{Chen2016} implémente le modèle de gradient boosting
+utilisé par les stratégies de référence fondées sur des règles.
+
+\subsection{Frameworks de Deep Learning}
+\label{subsec:ch6-dl}
+
+PyTorch \parencite{Paszke2019} est le socle commun du module Frozen LLM et
+de l'agent PPO. L'utilisation d'un seul framework permet de partager la
+gestion du GPU, des graines aléatoires et des formats de tenseurs entre
+les composants, et facilite le passage des représentations textuelles à
+l'agent.
+
+\subsection{Technologies NLP et modèles de langage}
+\label{subsec:ch6-nlp}
+
+La bibliothèque Transformers de Hugging Face \parencite{Wolf2020} charge
+le modèle génératif Qwen3-4B-Instruct et réalise l'inférence, sans mise à
+jour des paramètres. La bibliothèque Sentence-Transformers, issue des
+travaux de \textcite{Reimers2019}, calcule les embeddings avec BGE-M3 en
+appliquant le pooling et la normalisation propres à ce modèle.
+BeautifulSoup extrait le texte des pages HTML du Beige Book, et Pydantic
+valide les sorties JSON du modèle génératif par rapport au schéma des signaux défini au
+chapitre~\ref{chap:frozen-llm} : une sortie non conforme est rejetée puis
+régénérée.
+
+\subsection{Frameworks de Reinforcement Learning}
+\label{subsec:ch6-rl}
+
+Conformément aux choix du chapitre~\ref{chap:drl}, le simulateur respecte
+l'interface Gymnasium \parencite{Towers2024}, et les agents PPO et DQN
+sont implémentés avec TorchRL \parencite{bou2023}. Les données circulent
+entre l'environnement, le collecteur, les réseaux et les fonctions de
+perte sous la forme de \textit{TensorDict}, des dictionnaires de tenseurs
+qui associent chaque donnée (observation, action, récompense, masque) à
+une clé nommée.
+
+\subsection{Technologies de développement de l'application}
+\label{subsec:ch6-app}
+
+FastAPI expose les fonctionnalités du système sous la forme d'une API
+REST, documentée automatiquement. Streamlit fournit l'interface de
+démonstration, destinée à un analyste de crédit. Docker conditionne
+chaque service dans un conteneur, et Docker Compose les orchestre sur la
+machine locale.
+
+%------------------------------------------------------------------------------
+\section{Implémentation du pipeline de traitement des données}
+\label{sec:ch6-pipeline}
+Le pipeline de données transforme les fichiers publics de Freddie Mac
+\parencite{FreddieMac2024} en une table mensuelle par prêt, prête à être
+fusionnée avec les représentations textuelles. Il est implémenté dans le
+paquet \texttt{creditrl.data} et dans le module
+\texttt{creditrl.fusion.features}.
+
+\paragraph{Lecture des fichiers.}
+Le jeu de données comprend, pour chaque année d'origine, un fichier
+d'origination (une ligne par prêt) et un fichier de performance mensuelle
+(une ligne par prêt et par mois), sans ligne d'en-tête et au séparateur
+\og | \fg{}. La disposition des champs ayant évolué au fil des versions, par
+ajout de colonnes en fin de ligne, seuls les premiers champs, stables d'une
+version à l'autre, sont lus ; leurs positions sont regroupées dans deux
+dictionnaires modifiables. Les codes conventionnels de valeur manquante
+(par exemple 9999 pour le score de crédit ou 999 pour le taux
+d'endettement) sont convertis en valeurs manquantes, accompagnées
+d'indicateurs dédiés. Chaque prêt est rattaché au district de la Réserve
+fédérale de l'État du bien financé, ce qui permet de l'associer aux
+rapports régionaux du Beige Book ; pour les États partagés entre deux
+districts, le district principal est retenu.
+
+\paragraph{Construction du panel et des issues.}
+Les observations mensuelles sont triées par prêt et par mois, et le statut
+de retard est propagé lorsqu'il manque. Le premier événement terminal de
+chaque prêt est ensuite identifié. Le \textbf{défaut} correspond à un
+retard d'au moins 90 jours (trois échéances), à une reprise du bien ou à
+une sortie du portefeuille avec perte (vente à un tiers, vente à perte,
+cession du bien saisi) ; le \textbf{remboursement anticipé} correspond à un
+solde nul volontaire ; les autres sorties (cessions de portefeuille) sont
+traitées comme des censures. Le panel est tronqué au premier événement.
+L'exposition au défaut est le dernier encours positif connu, et la perte
+en cas de défaut observée est le rapport entre la perte réelle déclarée et
+cette exposition, bornée à l'intervalle $[0,1]$. Lorsque la perte n'est pas
+disponible, la médiane des pertes observées sur l'ensemble d'apprentissage
+est utilisée.
+
+\paragraph{Découpage chronologique et étiquettes.}
+Les périodes sont converties en un indice mensuel continu. Les fenêtres
+d'apprentissage, de validation et de test sont définies dans le fichier de
+configuration (par défaut : jusqu'à décembre 2010, de janvier 2011 à
+décembre 2012, puis de janvier 2013 à décembre 2015). L'étiquette des
+modèles de probabilité de défaut vaut 1 si un défaut survient dans les douze
+mois suivant l'observation ; elle n'est renseignée que si l'issue est
+observable avant la fin de la fenêtre de l'ensemble concerné, de sorte
+qu'aucune information postérieure ne contamine l'apprentissage ou le choix
+des modèles.
+
+\paragraph{Table de variables.}
+Chaque observation mensuelle réunit trois blocs. Les variables statiques
+(score de crédit, taux d'endettement, ratios prêt/valeur, taux, montant,
+durée, nombre d'emprunteurs, assurance, type d'occupation et objet du prêt,
+indicateurs de valeurs manquantes) sont standardisées avec des moyennes et
+des écarts-types estimés sur les seuls prêts de la fenêtre d'apprentissage.
+Les variables dynamiques décrivent la situation de paiement du mois :
+retard de 30 ou de 60 jours, part des mois en retard sur les douze derniers
+mois, encours relatif, âge et durée restante du prêt, modification
+éventuelle. Le bloc textuel, décrit à la section suivante, est joint par
+district et par mois. La table est écrite au format Parquet, avec un fichier
+de spécification qui énumère les colonnes de chaque bloc et les paramètres
+de normalisation, et un manifeste qui décrit son origine.
+
+
+%------------------------------------------------------------------------------
+\section{Implémentation du module Frozen LLM}
+\label{sec:ch6-frozen-llm}
+Le module Frozen LLM est implémenté dans le paquet \texttt{creditrl.llm}. Il
+transforme les rapports régionaux du Beige Book \parencite{FedBeigeBook} en
+variables mensuelles par district, sans jamais modifier les paramètres des
+modèles de langage.
+
+\paragraph{Collecte et segmentation.}
+Les rapports sont téléchargés depuis le site de la Réserve fédérale. Deux
+formats de pages coexistent : une page par district pour les publications
+récentes, et un rapport complet pour les plus anciennes, découpé en
+sections de district à partir de leurs intitulés. Un dossier de dépôt
+manuel permet de compléter les rapports manquants. Chaque rapport est
+enregistré avec sa date de publication, son district et son adresse
+d'origine. Le texte est ensuite nettoyé puis découpé en segments d'environ
+350 mots, en respectant les fins de phrase, avec un recouvrement d'environ
+50 mots entre segments consécutifs, afin qu'aucune information ne soit
+coupée à une frontière. Chaque segment reçoit une empreinte SHA-1 qui sert
+de clé de cache.
+
+\paragraph{Embeddings.}
+Les segments sont encodés par BGE-M3 \parencite{BGEM3} avec la bibliothèque
+Sentence-Transformers, en demi-précision sur GPU et avec des vecteurs
+normalisés. Les embeddings sont mis en cache, indexés par l'empreinte du
+segment et le nom du modèle, si bien qu'un segment n'est jamais encodé deux
+fois. L'embedding d'un document est la moyenne normalisée des embeddings
+de ses segments. Une analyse en composantes principales, ajustée sur les
+seuls documents publiés pendant la période d'apprentissage, réduit ensuite
+leur dimension $d_l$ (par défaut 32, choisie sur la validation parmi 16, 32
+et 64).
+
+\paragraph{Extraction des signaux.}
+Le modèle génératif Qwen3-4B-Instruct-2507 \parencite{Qwen3Instruct2507} est
+chargé avec la bibliothèque Transformers, en mode évaluation et avec des
+paramètres figés. Pour chaque segment, il reçoit une consigne système fixe,
+identifiée par un numéro de version, qui décrit les six catégories de
+signaux du chapitre~\ref{chap:frozen-llm}, les attributs attendus
+(polarité, intensité, pertinence pour le risque des emprunteurs
+immobiliers, périmètre, description, passage justificatif) et le format de
+sortie JSON. Le décodage est glouton, ce qui correspond à une température
+nulle. La réponse est validée par un schéma Pydantic ; en cas d'échec,
+la requête est répétée avec le message d'erreur, au plus deux fois, puis le
+segment est marqué en échec, ce qui distingue l'échec d'extraction de
+l'absence de signal. Un contrôle de fidélité rejette enfin tout signal dont
+le passage justificatif ne figure pas, après normalisation des espaces et de
+la casse, dans le segment analysé. Les résultats sont ajoutés au fur et à
+mesure à un fichier de cache, ce qui permet de reprendre un traitement
+interrompu sans perte.
+
+\paragraph{Quantification et alignement temporel.}
+Les signaux sont agrégés par document et par catégorie selon le codage de
+la section~\ref{sec:ch4-quantification} : densité de signaux défavorables et
+favorables (nombre rapporté au nombre de segments, pour comparer des
+rapports de longueurs différentes), moyenne de l'orientation $v$ pondérée
+par la pertinence et indicateur de présence. Trois variables de document
+complètent ce vecteur : la part de signaux de polarité indéterminée,
+l'absence de signal dans un document analysé et la part de segments en
+échec. Pour chaque district et chaque mois $t$, seul le dernier rapport
+publié au plus tard le dernier jour du mois est utilisable ; son ancienneté
+en mois est ajoutée comme variable. Les signaux du Beige Book relèvent des
+périmètres sectoriel et macroéconomique : conformément au
+chapitre~\ref{chap:frozen-llm}, ils ne sont associés à un emprunteur que par
+l'intermédiaire du district où se situe le bien financé. Enfin, un
+échantillon de 150 segments, tiré au hasard, est exporté avec les signaux
+extraits et des colonnes vides destinées à l'annotation manuelle qui sert à
+l'évaluation de l'extraction (chapitre~\ref{chap:resultats}).
+
+
+%------------------------------------------------------------------------------
+\section{Implémentation de l'environnement de Reinforcement Learning}
+\label{sec:ch6-env-rl}
+L'environnement est implémenté par la classe \texttt{CreditEnv}, conforme à
+l'interface Gymnasium. Il suit le principe d'un \textbf{rejeu de trajectoires
+réelles complété d'effets hypothétiques des actions} : l'évolution de chaque
+prêt (retards, encours, remboursement anticipé, défaut) est celle qui a été
+observée dans les données, et seuls les effets des décisions de l'agent,
+qui n'existent pas dans l'historique, reposent sur des hypothèses
+explicites. Ce choix évite d'estimer une fonction de transition
+$f_x$ pour les variables financières : en l'absence d'intervention, les
+trajectoires simulées coïncident par construction avec les trajectoires
+observées, et la calibration se limite aux paramètres des effets des
+actions, présentés au tableau~\ref{tab:hypotheses_simulateur}.
+
+\input{tableaux/hypotheses_simulateur}
+
+\paragraph{Épisodes.}
+Un épisode suit un prêt, mois par mois, pendant au plus 24 mois à partir
+d'un mois de départ tiré parmi les observations de la fenêtre de
+l'ensemble concerné (prêt âgé d'au moins trois mois et sans événement
+terminal). Les données de rejeu de chaque ensemble sont rangées dans des
+tableaux NumPy contigus, ce qui permet de simuler plus de vingt mille pas
+par seconde sur un cœur de processeur.
+
+\paragraph{Information et effets des actions.}
+L'environnement distingue la situation réelle de l'emprunteur de la
+situation connue de la banque. En surveillance normale, la situation de
+paiement observée a deux mois de retard. La surveillance renforcée ($a_1$)
+supprime ce décalage pendant trois mois, moyennant un coût mensuel. La
+demande d'informations ($a_2$) fournit une observation à jour au mois
+suivant et révèle la valeur estimée du bien (ratio prêt/valeur actualisé).
+La réévaluation ($a_3$) fournit les mêmes informations et produit en outre
+un signal de difficulté imparfait, qui annonce une dégradation dans les
+trois mois avec une sensibilité de 0,7 et un taux de faux positifs de 0,05.
+Ces trois actions modifient la connaissance de la situation, jamais la
+situation elle-même. Seule la mesure de gestion ($a_4$) agit sur la
+trajectoire réelle : si un défaut survient dans les douze mois qui la
+suivent, il est évité avec une probabilité de 0,30 (le prêt est
+régularisé et l'épisode se termine sans perte) ; sinon, la perte en cas de
+défaut est réduite de 25\,\%. Les aléas (signal de difficulté,
+régularisation) sont tirés au début de chaque épisode, ce qui garantit que
+toutes les stratégies évaluées sur un même scénario rencontrent les mêmes
+tirages.
+
+\paragraph{Observation et masque d'actions.}
+L'observation est un dictionnaire de deux entrées. Le vecteur
+\texttt{observation} concatène les variables statiques du prêt, les
+variables dynamiques observées (avec le décalage en vigueur), le score de
+probabilité de défaut correspondant et l'ancienneté des données, la valeur
+du bien si elle a été révélée, le signal de difficulté récent, des
+variables de contexte (surveillance renforcée en cours, mesure de gestion
+déjà appliquée, dernière action, avancement de l'épisode) et, pour l'agent
+multimodal, les embeddings réduits et les signaux quantifiés du district.
+Le vecteur \texttt{action\_mask} indique les actions éligibles : la mesure
+de gestion n'est possible qu'une fois par épisode, et seulement si un
+retard est observé ou si une réévaluation récente a signalé une
+difficulté, ce qui traduit l'exigence d'une difficulté financière
+constatée avant toute mesure de restructuration.
+
+\paragraph{Récompense et fins d'épisode.}
+La récompense applique l'équation~\eqref{eq:ch5-recompense} avec des coûts
+exprimés en dollars : perte de crédit égale à l'exposition multipliée par la
+perte en cas de défaut lors d'un défaut, coût mensuel de la surveillance
+renforcée, coûts des demandes d'informations, des réévaluations et des
+mesures de gestion, et coût de détection tardive pour chaque mois où
+l'emprunteur est réellement en retard sans que la banque ait réagi depuis
+le début de l'incident. La somme est divisée par $10^4$ pour ramener les
+récompenses à un ordre de grandeur adapté à l'apprentissage. Le défaut et
+le remboursement mettent fin à l'épisode (\texttt{terminated}) ; la fin de
+l'horizon, la fin de la fenêtre de l'ensemble, une cession du prêt ou la
+fin des données le tronquent (\texttt{truncated}).
+
+\paragraph{Vérifications.}
+La conformité à l'interface est contrôlée avec l'outil de vérification de
+Gymnasium, et douze tests unitaires vérifient sur des trajectoires
+construites à la main le décalage d'information, les effets de chaque
+action, les coûts, les fins d'épisode et les propriétés de la mise en
+forme de la récompense décrite à la section suivante.
+
+
+%------------------------------------------------------------------------------
+\section{Implémentation de PPO avec TorchRL}
+\label{sec:ch6-ppo-torchrl}
+L'agent PPO est implémenté avec TorchRL \parencite{bou2023}, selon
+l'algorithme~\ref{alg:ppo} du chapitre~\ref{chap:drl}.
+
+\paragraph{Enveloppe de l'environnement.}
+L'environnement Gymnasium est enveloppé par \texttt{GymWrapper}, qui
+convertit ses entrées et sorties en \textit{TensorDict}. Trois
+transformations sont ajoutées : la conversion du masque en booléens,
+l'application du masque à la spécification des actions
+(\texttt{ActionMask}) et le cumul des récompenses par épisode. Huit copies
+de l'environnement sont regroupées dans un \texttt{SerialEnv} ; elles
+partagent en mémoire les mêmes données de rejeu. Les observations étant
+déjà standardisées lors de la construction des variables, aucune
+normalisation supplémentaire n'est appliquée.
+
+\paragraph{Acteur et critique.}
+L'acteur et le critique sont deux perceptrons multicouches distincts à deux
+couches cachées de 64 neurones et activation tangente hyperbolique,
+initialisés de façon orthogonale ; la couche de sortie de l'acteur reçoit
+un gain de 0,01, ce qui rend la politique initiale proche de l'uniforme.
+L'acteur produit les logits des cinq actions, transformés en une loi
+catégorielle masquée (\texttt{MaskedCategorical}) qui attribue une
+probabilité nulle aux actions non éligibles. Le critique estime la valeur
+de l'état (code~\ref{lst:ch6-ppo}).
+
+\begin{lstlisting}[caption={Construction de l'acteur, du critique et de la perte PPO}, label={lst:ch6-ppo}]
+actor = ProbabilisticActor(
+    TensorDictModule(actor_net, in_keys=["observation"], out_keys=["logits"]),
+    in_keys={"logits": "logits", "mask": "action_mask"},
+    distribution_class=MaskedCategorical, return_log_prob=True)
+critic = ValueOperator(critic_net, in_keys=["observation"])
+gae = GAE(gamma=0.99, lmbda=0.95, value_network=critic)
+loss_module = ClipPPOLoss(actor, critic, clip_epsilon=0.2,
+    entropy_coeff=c_e, critic_coeff=0.5, loss_critic_type="l2",
+    normalize_advantage=True)
+\end{lstlisting}
+
+\paragraph{Boucle d'entraînement.}
+À chaque itération, le collecteur (\texttt{Collector}) rassemble
+$T = 2\,048$ transitions avec la politique courante. Les avantages et les
+cibles du critique sont calculés une fois par GAE ; TorchRL distingue les
+fins réelles d'épisode (\texttt{terminated}), pour lesquelles la valeur
+suivante est nulle, des troncatures, pour lesquelles elle est estimée par
+le critique. Les transitions sont placées dans une mémoire parcourue sans
+remise par mini-lots de 64 pendant $E = 10$ époques ; chaque mini-lot donne
+lieu à une étape de l'optimiseur Adam (taux d'apprentissage
+$3 \times 10^{-4}$) sur la perte totale, après normalisation des avantages
+et écrêtage de la norme du gradient à 0,5. Toutes les dix itérations, la
+politique déterministe (action éligible la plus probable) est évaluée sur un
+ensemble fixe de scénarios de validation, et le meilleur point de contrôle
+est sauvegardé avec l'empreinte de la spécification des variables utilisée.
+Le journal d'entraînement enregistre les récompenses, les pertes de
+l'acteur et du critique, l'entropie et la fraction de ratios écrêtés.
+
+\paragraph{Réglage des hyperparamètres.}
+Les coûts des interventions sont faibles devant les pertes en cas de défaut,
+rares mais élevées ; le signal qui doit apprendre à l'agent à économiser les
+interventions est donc noyé dans la variance des retours. Deux leviers sont
+explorés sur l'ensemble de validation, avec des entraînements courts sur une
+graine : le coefficient d'entropie et le paramètre $\lambda$ de GAE, dans
+les plages du tableau~\ref{tab:hyperparametres_ppo}, et une \textbf{mise
+en forme de la récompense par potentiel} \parencite{Ng1999}. Celle-ci ajoute
+à la récompense le terme $\gamma \Phi(S_{t+1}) - \Phi(S_t)$, avec
+$\Phi(S_t) = -\widehat{\PD}_t \times \text{encours}_t \times \overline{\LGD}$,
+où $\overline{\LGD}$ est la perte médiane d'apprentissage. Cette
+transformation ne modifie pas la politique optimale, mais anticipe une
+partie de la perte attendue et réduit ainsi la variance des avantages ;
+elle n'est utilisée qu'à l'entraînement, l'évaluation reposant toujours sur
+la récompense brute. La combinaison retenue est appliquée aux deux agents
+PPO, structuré et multimodal, pour que leur comparaison reste équitable.
+
+\paragraph{Agent DQN.}
+L'agent DQN (stratégie R5) utilise un réseau de même taille, avec
+activation ReLU, qui estime la valeur de chaque action. Le module
+\texttt{QValueModule} applique le masque avant de choisir l'action de
+valeur maximale, ce qui restreint aussi la cible de Bellman aux actions
+éligibles de l'état suivant. L'exploration est $\varepsilon$-gloutonne
+(de 1 à 0,05) et respecte le masque ; la perte \texttt{DQNLoss} utilise une
+mémoire de rejeu de $10^5$ transitions et un réseau cible mis à jour de
+façon progressive ($\tau = 0{,}005$).
+
+
+%------------------------------------------------------------------------------
+\section{Intégration des modules et orchestration du système}
+\label{sec:ch6-integration}
+Les modules sont orchestrés par une interface en ligne de commande unique,
+\texttt{creditrl}, dont chaque commande correspond à une étape du pipeline
+(tableau~\ref{tab:etapes_pipeline}). Chaque étape lit les artefacts de la
+précédente et écrit les siens, accompagnés d'un manifeste JSON qui indique
+la configuration, les versions des bibliothèques, la graine et la version
+du code. Une étape peut ainsi être relancée seule, par exemple pour
+réentraîner les agents sans recalculer les représentations textuelles, et
+la commande \texttt{all} enchaîne l'ensemble.
+
+\input{tableaux/etapes_pipeline}
+
+Une expérience est entièrement décrite par un fichier de configuration
+YAML. Un mécanisme d'héritage permet de définir une variante en ne
+précisant que les paramètres qui changent : la configuration de test,
+par exemple, hérite de la configuration de référence et remplace les
+données réelles par des données synthétiques au format de Freddie Mac et du
+Beige Book, ainsi que les modèles de langage par des substituts légers
+(TF-IDF et règles lexicales). Ces données synthétiques servent uniquement à
+vérifier le bon fonctionnement du pipeline de bout en bout ; aucun résultat
+présenté au chapitre~\ref{chap:resultats} n'en provient. Enfin, l'étape
+\texttt{report} produit directement les figures et les tableaux du
+chapitre suivant à partir des fichiers de résultats, ce qui élimine toute
+recopie manuelle des valeurs.
+
+\afaire{après les exécutions : durée de chaque étape sur la machine de développement}
+
+
+%------------------------------------------------------------------------------
+\section{Architecture de la solution}
+\label{sec:ch6-architecture}
+
+\subsection{Architecture globale du système}
+\label{subsec:ch6-arch-globale}
+
+L'architecture logicielle traduit les six modules fonctionnels du
+chapitre~\ref{chap:architecture} en composants de code. Elle distingue
+deux modes de fonctionnement. Le \textbf{mode hors ligne} enchaîne les
+traitements lourds : préparation des données, calcul des embeddings et
+extraction des signaux, calibration du simulateur, entraînement et
+évaluation des agents. Il produit des artefacts versionnés (tables
+Parquet, représentations textuelles, modèles entraînés). Le \textbf{mode
+en ligne} sert ces artefacts à travers l'API et l'interface de
+démonstration, sans réentraînement. Le code est organisé en paquets
+correspondant aux modules (listing~\ref{lst:ch6-arborescence}).
+
+\begin{lstlisting}[language={}, numbers=none, caption={Organisation du code source}, label={lst:ch6-arborescence}]
+credit-llm-drl/
+|-- configs/            default.yaml (donnees reelles), smoke.yaml (test)
+|-- data/               raw/, interim/, processed/ (non versionnes)
+|-- artifacts/          modeles, journaux, resultats, figures
+|-- src/creditrl/
+|   |-- data/           Freddie Mac, Beige Book, decoupage, donnees de test
+|   |-- llm/            segmentation, BGE-M3, Qwen3-4B, quantification
+|   |-- fusion/         table multimodale pret x mois
+|   |-- scoring/        modeles de probabilite de defaut
+|   |-- env/            donnees de rejeu, CreditEnv (Gymnasium)
+|   |-- agents/         regles R0-R3, PPO, DQN (TorchRL), reglage
+|   |-- evaluation/     metriques, tests statistiques, figures, tableaux
+|   |-- api/            service de recommandation, API FastAPI
+|   `-- cli.py          interface en ligne de commande
+|-- app/                interface Streamlit
+|-- tests/              tests unitaires (pytest)
+`-- docker/             Dockerfile et docker-compose.yml
+\end{lstlisting}
+
+\subsection{Architecture du module de traitement des données}
+\label{subsec:ch6-arch-donnees}
+
+Le module de données lit les fichiers sources, applique les contrôles de
+qualité et l'harmonisation, puis écrit des tables Parquet. Il produit deux
+sorties : la table des variables structurées
+par emprunteur et par période, et l'index des documents avec leurs
+métadonnées (source, dates de publication et de disponibilité, entité
+concernée). Le découpage chronologique en ensembles d'apprentissage, de
+validation et de test est réalisé à ce stade, et les paramètres des
+transformations sont estimés sur l'ensemble d'apprentissage puis
+sauvegardés pour être réappliqués à l'identique.
+
+\subsection{Architecture du module Frozen LLM}
+\label{subsec:ch6-arch-llm}
+
+Le module comprend deux composants indépendants. Le \textbf{service
+d'embeddings} traite les segments par lots avec BGE-M3 en demi-précision.
+Le \textbf{service d'extraction de signaux} interroge Qwen3-4B-Instruct
+avec une température nulle et valide chaque réponse par rapport au
+schéma JSON des signaux. Les deux composants partagent un cache indexé par
+l'empreinte du segment et la version du modèle : un segment déjà traité
+n'est jamais recalculé, et toute sortie reste rattachée à son document, à
+son passage source et à la version du modèle qui l'a produite.
+
+\subsection{Architecture du module de fusion multimodale}
+\label{subsec:ch6-arch-fusion}
+
+Le module de fusion construit, une fois pour toutes, une table qui associe
+à chaque prêt et à chaque mois $t$ ses variables structurées et les
+variables textuelles de son district, issues des seuls documents
+admissibles ($a_j \leq t$) et réduites par une projection estimée sur
+l'ensemble d'apprentissage. L'environnement compose ensuite l'état
+$S_{i,t}$ par concaténation de ces blocs, de l'information observée par la
+banque et des indicateurs de disponibilité. Le service de recommandation
+utilise la même classe d'environnement pour reconstituer l'état d'un
+emprunteur, ce qui évite tout écart entre les états vus par l'agent
+pendant l'apprentissage et ceux qu'il reçoit dans l'application.
+
+\subsection{Architecture du module Deep Reinforcement Learning}
+\label{subsec:ch6-arch-drl}
+
+Le simulateur de crédit implémente l'interface Gymnasium et lit la table
+multimodale pour construire chaque observation. Il est enveloppé par
+TorchRL, qui ajoute la conversion et l'application du masque d'actions et
+le cumul des récompenses. Les agents PPO et DQN, ainsi que
+les politiques de référence R0 à R3, exposent une même interface (un état
+en entrée, une action en sortie), ce qui permet de les évaluer avec un
+code d'évaluation unique. Les modèles entraînés sont sauvegardés avec leur
+fichier de configuration et les versions des représentations utilisées.
+
+\subsection{Architecture d'intégration et de communication entre les modules}
+\label{subsec:ch6-arch-communication}
+
+En mode hors ligne, les modules communiquent par des fichiers versionnés :
+chaque étape lit les artefacts de l'étape précédente et écrit les siens,
+accompagnés d'un manifeste qui indique leur origine (version du code,
+configuration, versions des modèles). Cette organisation rend chaque
+résultat traçable et permet de relancer une étape sans recalculer les
+précédentes. En mode en ligne, l'interface Streamlit communique avec l'API
+FastAPI par des requêtes HTTP au format JSON.
+
+%------------------------------------------------------------------------------
+\section{Architecture et services du déploiement}
+\label{sec:ch6-deploiement}
+
+\subsection{Architecture de déploiement}
+\label{subsec:ch6-dep-architecture}
+
+Le déploiement est entièrement local. Docker Compose orchestre deux
+conteneurs sur la même machine : le service d'inférence (FastAPI) et le
+service d'interface (Streamlit). Le service d'inférence n'a pas besoin du
+GPU : l'agent est un réseau de petite taille et les représentations
+textuelles sont précalculées hors ligne ; seule l'extraction de signaux à
+la demande en bénéficierait lorsqu'elle utilise le modèle génératif. Les
+données sont montées en lecture seule, les artefacts en lecture et
+écriture pour le journal des recommandations, et aucun service ne
+communique avec l'extérieur de la machine.
+
+\subsection{Services et composants applicatifs}
+\label{subsec:ch6-dep-services}
+
+Le service d'inférence construit l'état multimodal d'un emprunteur à une
+date donnée, calcule la politique de l'agent et renvoie l'action
+recommandée accompagnée de ses justifications. Il peut aussi traiter un
+nouveau document fourni par l'utilisateur pour en extraire les signaux.
+Le service d'interface permet à un analyste de sélectionner un
+emprunteur, de visualiser l'évolution de sa situation et des signaux
+extraits, puis de consulter la recommandation de l'agent.
+
+\subsection{Intégration des modèles dans l'application}
+\label{subsec:ch6-dep-modeles}
+
+Les modèles sont chargés une seule fois, au premier appel du service.
+Chaque point de contrôle de l'agent contient l'empreinte SHA-256 du fichier
+de spécification des variables avec lequel il a été entraîné ; le service
+refuse de démarrer si cette empreinte diffère de celle des variables
+présentes, par exemple si les représentations textuelles ont été
+recalculées avec une autre version de l'encodeur ou une autre dimension de
+projection. Le point d'accès \texttt{/version} restitue ces informations
+(point de contrôle, modèles de langage, configuration). L'application
+réalise uniquement de l'inférence : l'entraînement reste une opération
+hors ligne.
+
+\subsection{Exposition des fonctionnalités à travers des API}
+\label{subsec:ch6-dep-api}
+
+L'API expose les points d'accès présentés au
+tableau~\ref{tab:ch6-api}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Principaux points d'accès (endpoints) de l'API}
+  \label{tab:ch6-api}
+  \small
+  \begin{tabularx}{\textwidth}{@{}l l X@{}}
+    \toprule
+    \textbf{Méthode} & \textbf{Endpoint} & \textbf{Description} \\
+    \midrule
+    GET  & \texttt{/health}    & État du service et disponibilité du GPU \\
+    GET  & \texttt{/version}   & Versions des modèles et des représentations chargés \\
+    GET  & \texttt{/loans}     & Prêts disponibles et mois admissibles pour chacun \\
+    POST & \texttt{/state}     & État multimodal d'un emprunteur à une date donnée, par composante \\
+    POST & \texttt{/recommend} & Probabilités de défaut, distribution sur les actions éligibles, action recommandée et signaux du district \\
+    POST & \texttt{/signals}   & Extraction des signaux qualitatifs d'un texte fourni \\
+    GET  & \texttt{/explain/\{id\}} & Variables, signaux et passages sources associés à une recommandation journalisée \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Sécurité, confidentialité et traçabilité}
+\label{subsec:ch6-dep-securite}
+
+L'API peut être protégée par une clé d'accès, définie par une variable
+d'environnement et vérifiée à chaque requête, même en local. Les
+identifiants de prêts manipulés par l'application sont ceux du jeu de
+données public, déjà pseudonymisés par Freddie Mac. Chaque recommandation
+reçoit un identifiant unique et est journalisée avec la date, l'empreinte
+de l'état, l'empreinte de la spécification des variables, les
+probabilités des actions et l'action proposée, sans reproduire le contenu
+des documents ; le point d'accès \texttt{/explain} reconstitue ensuite les
+variables et les passages sources associés, ce qui permet de retracer a
+posteriori l'origine de toute recommandation. Enfin,
+l'application présente ses sorties comme des recommandations soumises à
+la validation d'un analyste, et non comme des décisions automatiques.
+
+\subsection{Présentation de l'application de démonstration}
+\label{subsec:ch6-dep-demo}
+% Captures d'écran : figures/partie3/
+L'interface Streamlit s'adresse à un analyste de crédit. Après le choix
+d'un prêt de l'ensemble de test et d'un mois, elle affiche les
+probabilités de défaut à douze mois estimées par les modèles structuré et
+multimodal, le retard observé et l'ancienneté des données, puis la
+recommandation de l'agent avec la probabilité de chaque action et son
+éligibilité, à côté de l'action que proposerait la règle à seuils R3. Les
+signaux qualitatifs du dernier rapport du Beige Book disponible pour le
+district sont présentés avec leur catégorie, leur polarité, leur intensité
+et leur passage justificatif. Enfin, l'épisode peut être rejoué à partir
+du mois choisi, avec l'agent puis avec la règle, pour comparer les
+décisions successives, l'issue et le coût total.
+
+\afaire{ajouter deux captures d'écran (recommandation et rejeu) après exécution sur les données réelles}
+
+%------------------------------------------------------------------------------
+\section{Synthèse}
+\label{sec:ch6-synthese}
+Ce chapitre a présenté la réalisation du système. Le pipeline de données
+transforme les fichiers publics de Freddie Mac en un panel mensuel par
+prêt, avec une définition explicite du défaut, des pertes et des
+étiquettes, et un découpage chronologique qui exclut toute information
+future. Le module Frozen LLM convertit les rapports du Beige Book en
+embeddings réduits et en signaux qualitatifs quantifiés, vérifiés par un
+schéma et par un contrôle de fidélité, et alignés mois par mois selon leur
+date de publication. L'environnement rejoue les trajectoires réelles des
+prêts et n'attribue aux décisions que des effets explicites et
+paramétrables, distinguant la connaissance de la situation de la situation
+elle-même. Les agents PPO et DQN sont implémentés avec TorchRL selon les
+choix du chapitre~\ref{chap:drl}, et l'ensemble est orchestré par une
+interface en ligne de commande, des fichiers de configuration et des
+manifestes qui rendent chaque résultat traçable. Le chapitre suivant
+présente les expérimentations réalisées avec ce système et leurs
+résultats.

@@ -1,0 +1,50 @@
+\begin{table}[H]
+    \centering
+    \caption{Principales composantes de la fonction objectif de PPO}
+    \label{tab:composantes_fonction_objectif_ppo}
+
+    \renewcommand{\arraystretch}{1.4}
+    \begin{tabular}{|p{3.2cm}|p{4.2cm}|p{6cm}|}
+        \hline
+        \textbf{Composante} &
+        \textbf{Notation} &
+        \textbf{Rôle dans l'apprentissage} \\
+        \hline
+
+        Objectif clippé &
+        $L^{\mathrm{CLIP}}(\theta)$ &
+        Améliorer la politique tout en limitant les variations
+        excessives des probabilités d'action. \\
+        \hline
+
+        Rapport de probabilités &
+        $r_t(\theta)$ &
+        Comparer la politique courante à celle ayant généré
+        les expériences. \\
+        \hline
+
+        Estimation de l'avantage &
+        $\hat{A}_t$ &
+        Évaluer si une action produit un résultat supérieur
+        ou inférieur à celui attendu. \\
+        \hline
+
+        Perte du Critic &
+        $L^V(\phi)$ &
+        Améliorer l'estimation de la valeur des états. \\
+        \hline
+
+        Terme d'entropie &
+        $H(\pi_\theta)$ &
+        Encourager l'exploration de l'espace des actions. \\
+        \hline
+
+        \end{tabular}
+
+    \vspace{0.2cm}
+    \parbox{0.95\textwidth}{
+        \footnotesize
+        \textit{Source : Élaboration personnelle à partir de la
+        formulation de PPO.}
+    }
+\end{table}

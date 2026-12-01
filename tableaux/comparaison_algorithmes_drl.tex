@@ -1,0 +1,84 @@
+\begin{table}[htbp]
+    \centering
+    \caption{Comparaison de quelques algorithmes de Deep Reinforcement Learning}
+    \label{tab:comparaison_algorithmes_drl}
+
+    \renewcommand{\arraystretch}{1.35}
+    \small
+
+    \begin{tabular}{
+        |p{1.8cm}
+        |p{1.7cm}
+        |p{1.7cm}
+        |p{2.1cm}
+        |p{4.0cm}|
+    }
+        \hline
+        \textbf{Algorithme} &
+        \textbf{Famille} &
+        \textbf{Politique} &
+        \textbf{Actions} &
+        \textbf{Principe et limite principale}
+        \\
+        \hline
+
+        DQN &
+        Value-Based &
+        Off-policy &
+        Discrètes &
+        Approxime la fonction de valeur Q.
+        Utilise Experience Replay et un réseau cible.
+        La formulation classique est peu adaptée aux
+        actions continues.
+        \\
+        \hline
+
+        REINFORCE &
+        Policy Gradient &
+        On-policy &
+        Discrètes ou continues &
+        Optimise directement la politique à partir
+        des retours observés. Peut présenter une
+        variance élevée.
+        \\
+        \hline
+
+        A2C / A3C &
+        Actor-Critic &
+        On-policy &
+        Discrètes ou continues selon l'implémentation &
+        Combine Actor et Critic. A2C repose sur
+        une mise à jour synchrone, tandis qu'A3C
+        exploite des processus asynchrones.
+        \\
+        \hline
+
+        DDPG &
+        Actor-Critic &
+        Off-policy &
+        Continues &
+        Utilise un Actor déterministe, un Critic
+        et une mémoire d'expériences. Sensible
+        aux hyperparamètres et à l'exploration.
+        \\
+        \hline
+
+        PPO &
+        Actor-Critic /
+        Policy Gradient &
+        On-policy &
+        Discrètes ou continues selon la distribution &
+        Optimise une politique en utilisant un
+        objectif clipped. Les données doivent
+        être régulièrement renouvelées.
+        \\
+        \hline
+    \end{tabular}
+
+    \par\smallskip
+    \parbox{0.95\textwidth}{
+        \footnotesize
+        Sources : Williams (1992), Mnih et al. (2015, 2016),
+        Lillicrap et al. (2015) et Schulman et al. (2017).
+    }
+\end{table}

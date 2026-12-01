@@ -1,0 +1,71 @@
+\begin{table}[htbp]
+    \centering
+    \caption{Comparaison des principales stratégies
+    de fusion multimodale}
+    \label{tab:comparaison_strategies_fusion}
+
+    \renewcommand{\arraystretch}{1.4}
+    \small
+
+    \begin{tabular}{|p{2.5cm}|p{3.2cm}|p{3.4cm}|p{3.2cm}|}
+        \hline
+        \textbf{Stratégie}
+        &
+        \textbf{Principe}
+        &
+        \textbf{Avantages}
+        &
+        \textbf{Limites}
+        \\
+        \hline
+
+        Fusion précoce
+        &
+        Combinaison des caractéristiques des différentes
+        modalités avant leur traitement par le modèle final.
+        &
+        Simplicité de mise en œuvre et possibilité
+        d'apprendre directement les relations entre
+        les caractéristiques.
+        &
+        Sensibilité aux différences de dimensions,
+        d'échelles et de distributions.
+        \\
+        \hline
+
+        Fusion intermédiaire
+        &
+        Traitement séparé des modalités, puis combinaison
+        de leurs représentations à un niveau intermédiaire.
+        &
+        Préservation de traitements spécialisés et
+        apprentissage des interactions entre modalités.
+        &
+        Architecture plus complexe et nécessité
+        de définir les mécanismes de fusion.
+        \\
+        \hline
+
+        Fusion tardive
+        &
+        Combinaison des prédictions ou des scores
+        produits par des modèles indépendants.
+        &
+        Modularité, autonomie des modèles et facilité
+        d'évaluation de chaque modalité.
+        &
+        Exploitation plus limitée des interactions
+        entre les caractéristiques des modalités.
+        \\
+        \hline
+    \end{tabular}
+
+    \vspace{0.2cm}
+
+    \parbox{0.95\textwidth}{
+        \footnotesize
+        Source : synthèse de la littérature sur
+        l'apprentissage multimodal, notamment
+        Baltrušaitis et al. (2019).
+    }
+\end{table}

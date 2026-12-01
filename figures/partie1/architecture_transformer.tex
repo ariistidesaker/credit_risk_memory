@@ -1,0 +1,87 @@
+% ============================================================
+% FIGURE : ARCHITECTURE GENERALE DU TRANSFORMER
+% Fichier : figures/partie1/architecture_transformer.tex
+% (version corrigée : libellés raccourcis, plus de chevauchements)
+% ============================================================
+
+\begin{figure}[!htb]
+    \centering
+
+    \resizebox{0.82\textwidth}{!}{
+    \begin{tikzpicture}[
+        >=Stealth,
+        font=\small,
+        component/.style={
+            draw,
+            rounded corners=3pt,
+            minimum width=4.2cm,
+            minimum height=0.62cm,
+            align=center,
+            thick
+        },
+        attention/.style={component, fill=blue!10, draw=blue!60!black},
+        feedforward/.style={component, fill=orange!12, draw=orange!70!black},
+        norm/.style={component, fill=gray!12, draw=gray!65},
+        embedding/.style={component, fill=green!10, draw=green!50!black},
+        output/.style={component, fill=purple!10, draw=purple!60!black},
+        flow/.style={->, thick},
+        crossflow/.style={->, thick, dashed, red!70!black}
+    ]
+
+    % Conteneurs
+    \draw[rounded corners=6pt, draw=blue!60!black, thick, fill=blue!3]
+        (-5.2,-2.75) rectangle (-0.6,2.95);
+    \draw[rounded corners=6pt, draw=purple!60!black, thick, fill=purple!3]
+        (0.6,-2.75) rectangle (5.2,3.55);
+
+    \node[font=\bfseries, text=blue!60!black]   at (-2.9,2.6) {ENCODEUR \;($\times N$)};
+    \node[font=\bfseries, text=purple!60!black] at (2.9,3.2)  {DÉCODEUR \;($\times N$)};
+
+    % Encodeur
+    \node[attention]   (encatt)   at (-2.9,-2.1) {Attention multi-têtes};
+    \node[norm]        (encnorm1) at (-2.9,-1.2) {Addition \& normalisation};
+    \node[feedforward] (encffn)   at (-2.9,-0.3) {Réseau feed-forward};
+    \node[norm]        (encnorm2) at (-2.9,0.6)  {Addition \& normalisation};
+    \node[output]      (encout)   at (-2.9,1.7)  {Représentations contextuelles};
+
+    \draw[flow] (encatt) -- (encnorm1);
+    \draw[flow] (encnorm1) -- (encffn);
+    \draw[flow] (encffn) -- (encnorm2);
+    \draw[flow] (encnorm2) -- (encout);
+
+    % Décodeur
+    \node[attention]   (decatt1)  at (2.9,-2.1) {Attention masquée};
+    \node[norm]        (decnorm1) at (2.9,-1.2) {Addition \& normalisation};
+    \node[attention]   (decatt2)  at (2.9,-0.3) {Attention croisée};
+    \node[norm]        (decnorm2) at (2.9,0.6)  {Addition \& normalisation};
+    \node[feedforward] (decffn)   at (2.9,1.5)  {Réseau feed-forward};
+    \node[output]      (decout)   at (2.9,2.55) {Représentation de sortie};
+
+    \draw[flow] (decatt1) -- (decnorm1);
+    \draw[flow] (decnorm1) -- (decatt2);
+    \draw[flow] (decatt2) -- (decnorm2);
+    \draw[flow] (decnorm2) -- (decffn);
+    \draw[flow] (decffn) -- (decout);
+
+    % Entrées (sous les conteneurs)
+    \node[embedding] (encin) at (-2.9,-3.6) {Embeddings + position};
+    \node[embedding] (decin) at (2.9,-3.6)  {Embeddings + position};
+    \draw[flow] (encin) -- (encatt);
+    \draw[flow] (decin) -- (decatt1);
+
+    \node[font=\footnotesize, below=0.12cm of encin] {Séquence d'entrée};
+    \node[font=\footnotesize, below=0.12cm of decin] {Séquence de sortie (décalée)};
+
+    % Attention croisée
+    \draw[crossflow] (encout.east) -- ++(0.6,0) |- (decatt2.west);
+    \node[font=\scriptsize, text=red!70!black, align=center, fill=white, inner sep=1pt]
+        at (0,0.65) {sorties de\\l'encodeur};
+
+    \end{tikzpicture}
+    }
+
+    \caption{Représentation simplifiée de l'architecture originale du
+    Transformer, composée d'un encodeur et d'un décodeur}
+    \label{fig:architecture_transformer}
+    \source{Adapté de \textcite{Vaswani2017}.}
+\end{figure}

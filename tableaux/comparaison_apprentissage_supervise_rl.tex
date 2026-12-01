@@ -1,0 +1,66 @@
+
+% ============================================================
+% TABLEAU : APPRENTISSAGE SUPERVISE ET APPRENTISSAGE PAR
+% RENFORCEMENT
+% Fichier : tableaux/comparaison_apprentissage_supervise_rl.tex
+% ============================================================
+
+\begin{table}[htbp]
+    \centering
+    \caption{Comparaison entre l'apprentissage supervisé
+    et l'apprentissage par renforcement}
+    \label{tab:comparaison_supervise_rl}
+
+    \renewcommand{\arraystretch}{1.4}
+    \small
+
+    \begin{tabular}{|p{3cm}|p{5.2cm}|p{5.2cm}|}
+        \hline
+        \textbf{Critère} &
+        \textbf{Apprentissage supervisé} &
+        \textbf{Apprentissage par renforcement} \\
+        \hline
+
+        Objectif &
+        Apprendre à prédire une valeur ou une classe
+        à partir d'exemples. &
+        Apprendre une politique de décision maximisant
+        le retour cumulé. \\
+        \hline
+
+        Données &
+        Exemples associés à des étiquettes ou valeurs cibles. &
+        Interactions avec un environnement et récompenses. \\
+        \hline
+
+        Mécanisme &
+        Comparaison entre prédictions et valeurs attendues. &
+        Évaluation des conséquences des actions successives. \\
+        \hline
+
+        Résultat &
+        Modèle prédictif. &
+        Politique de décision. \\
+        \hline
+
+        Exemple financier &
+        Estimation de la probabilité de défaut. &
+        Choix d'une stratégie de suivi ou de gestion
+        du risque au cours du temps. \\
+        \hline
+
+        Évaluation &
+        Mesures de performance prédictive, telles que
+        l'AUC, le F1-score ou le Brier Score. &
+        Retour cumulé, stabilité de la politique,
+        coûts et contraintes de gestion. \\
+        \hline
+    \end{tabular}
+
+    \vspace{0.2cm}
+    \parbox{0.95\textwidth}{
+        \footnotesize
+        \textit{Source :} Élaboration personnelle à partir
+        de Sutton et Barto (2018).
+    }
+\end{table}

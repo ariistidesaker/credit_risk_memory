@@ -1,0 +1,96 @@
+
+% ============================================================
+% FIGURE : ARCHITECTURE D'UN RESEAU DE NEURONES PROFOND
+% Fichier : figures/partie1/reseau_neurones_profond.tex
+% Disposition : couches verticales et connexions croisées
+% ============================================================
+
+\begin{figure}[htbp]
+    \centering
+    \resizebox{0.9\textwidth}{!}{%
+    \begin{tikzpicture}[
+        >=Stealth,
+        neuron/.style={
+            circle,
+            draw=black!70,
+            thick,
+            minimum size=8mm,
+            inner sep=0pt
+        },
+        input/.style={
+            neuron,
+            fill=blue!12
+        },
+        hidden/.style={
+            neuron,
+            fill=orange!15
+        },
+        output/.style={
+            neuron,
+            fill=green!15
+        },
+        connection/.style={
+            draw=black!45,
+            thin
+        },
+        layerlabel/.style={
+            font=\small\bfseries,
+            align=center
+        }
+    ]
+
+    % Couche d'entrée
+    \foreach \y/\i in {2.4/1,1.2/2,0/3,-1.2/4} {
+        \node[input] (I\i) at (0,\y) {};
+    }
+
+    % Couche cachée 1
+    \foreach \y/\i in {2.4/1,1.2/2,0/3,-1.2/4} {
+        \node[hidden] (H\i) at (3,\y) {};
+    }
+
+    % Couche cachée 2
+    \foreach \y/\i in {2.4/1,1.2/2,0/3,-1.2/4} {
+        \node[hidden] (J\i) at (6,\y) {};
+    }
+
+    % Couche de sortie
+    \node[output] (O1) at (9,1.2) {};
+    \node[output] (O2) at (9,0) {};
+
+    % Connexions entrée -> couche cachée 1
+    \foreach \i in {1,2,3,4} {
+        \foreach \j in {1,2,3,4} {
+            \draw[connection] (I\i) -- (H\j);
+        }
+    }
+
+    % Connexions couche cachée 1 -> couche cachée 2
+    \foreach \i in {1,2,3,4} {
+        \foreach \j in {1,2,3,4} {
+            \draw[connection] (H\i) -- (J\j);
+        }
+    }
+
+    % Connexions couche cachée 2 -> sortie
+    \foreach \i in {1,2,3,4} {
+        \draw[connection] (J\i) -- (O1);
+        \draw[connection] (J\i) -- (O2);
+    }
+
+    % Labels des couches
+    \node[layerlabel] at (0,-2.1) {Entrée};
+    \node[layerlabel] at (3,-2.1) {Couche cachée 1};
+    \node[layerlabel] at (6,-2.1) {Couche cachée 2};
+    \node[layerlabel] at (9,-2.1) {Sortie};
+
+    % Flèche de propagation
+    \draw[->,thick] (-0.5,3.3) -- (9.5,3.3)
+        node[midway,above,font=\small]
+        {Propagation de l'information};
+
+    \end{tikzpicture}%
+    }
+    \caption{Représentation simplifiée d'un réseau de neurones profond}
+    \label{fig:ch2-reseau-neurones-profond}
+\end{figure}

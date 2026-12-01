@@ -1,0 +1,104 @@
+%==============================================================================
+%  ANNEXE A — Compléments théoriques et mathématiques
+%==============================================================================
+\chapter{Compléments théoriques et mathématiques}
+\label{annexe:A}
+
+% Ex. : démonstration du gradient de politique, dérivation de la GAE,
+% détails de l'architecture Transformer.
+
+%------------------------------------------------------------------------------
+\section{Métriques d'évaluation des modèles de scoring}
+\label{annexe:A-metriques}
+
+Cette section précise les métriques évoquées à la
+section~\ref{sec:ch1-scoring}. Dans un problème de défaut de crédit, la
+classe positive correspond aux emprunteurs qui font défaut.
+
+\paragraph{Matrice de confusion.}
+Elle compare les prédictions du modèle aux observations réelles
+(tableau~\ref{tab:annexeA-confusion}).
+
+\begin{table}[htbp]
+    \centering
+    \caption{Matrice de confusion d'un modèle de prédiction du défaut}
+    \label{tab:annexeA-confusion}
+    \begin{tabular}{lcc}
+        \toprule
+        & \textbf{Défaut prédit} & \textbf{Non-défaut prédit} \\
+        \midrule
+        \textbf{Défaut observé}     & Vrai positif (VP) & Faux négatif (FN) \\
+        \textbf{Non-défaut observé} & Faux positif (FP) & Vrai négatif (VN) \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\paragraph{Exactitude, précision, rappel et score F1.}
+\begin{equation}
+    \text{Exactitude} = \frac{VP+VN}{VP+VN+FP+FN}
+    \label{eq:annexeA-exactitude}
+\end{equation}
+
+\begin{equation}
+    \text{Précision} = \frac{VP}{VP+FP},
+    \qquad
+    \text{Rappel} = \frac{VP}{VP+FN}
+    \label{eq:annexeA-classification}
+\end{equation}
+
+\begin{equation}
+    F_1 = 2 \times
+    \frac{\text{Précision} \times \text{Rappel}}
+         {\text{Précision} + \text{Rappel}}
+    \label{eq:annexeA-f1}
+\end{equation}
+
+Lorsque les défauts sont rares, l'exactitude est trompeuse : un modèle
+qui ne prédit jamais de défaut peut atteindre une exactitude élevée. Le
+rappel mesure la proportion de défauts effectivement détectés, la
+précision la proportion d'alertes justifiées.
+
+\paragraph{Courbe ROC, AUC et indice de Gini.}
+La courbe ROC représente le taux de vrais positifs
+$\text{TVP} = VP/(VP+FN)$ en fonction du taux de faux positifs
+$\text{TFP} = FP/(FP+VN)$ lorsque le seuil de classification varie.
+L'aire sous cette courbe (AUC) vaut 0,5 pour un classement aléatoire et
+1 pour une discrimination parfaite. Elle s'interprète comme la
+probabilité qu'un emprunteur défaillant tiré au hasard reçoive un score
+de risque plus élevé qu'un emprunteur sain tiré au hasard. Dans la
+pratique bancaire, elle est souvent exprimée par l'indice de Gini :
+
+\begin{equation}
+    \text{Gini} = 2 \times \text{AUC} - 1
+    \label{eq:annexeA-gini}
+\end{equation}
+
+\paragraph{Calibration.}
+Un modèle est bien calibré si, parmi les emprunteurs auxquels il attribue
+une probabilité de défaut $\hat{p}$, la fréquence de défaut observée est
+proche de $\hat{p}$. La calibration peut être visualisée par une courbe
+de fiabilité et mesurée par le score de Brier, calculé sur $n$
+emprunteurs :
+
+\begin{equation}
+    \text{Brier} = \frac{1}{n}\sum_{i=1}^{n}\left(\hat{p}_i - y_i\right)^2
+    \label{eq:annexeA-brier}
+\end{equation}
+
+où $\hat{p}_i$ est la probabilité de défaut prédite et $y_i \in \{0,1\}$
+le défaut observé. Une AUC élevée ne garantit pas une bonne calibration :
+un modèle peut bien classer les emprunteurs tout en produisant des
+probabilités biaisées.
+
+%------------------------------------------------------------------------------
+\section{Théorème du gradient de politique}
+\afaire{démonstration}
+
+\section{Estimation généralisée de l'avantage (GAE)}
+\begin{equation}
+  \hat{A}_t^{\text{GAE}(\gamma,\lambda)} = \sum_{l=0}^{\infty}
+  (\gamma\lambda)^{l}\,\delta_{t+l},
+  \qquad
+  \delta_t = r_t + \gamma \Vf(s_{t+1}) - \Vf(\etat)
+\end{equation}
+\afaire{dérivation}

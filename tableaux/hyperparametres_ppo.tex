@@ -1,0 +1,50 @@
+\begin{table}[!htb]
+    \centering
+    \caption{Hyperparamètres initiaux de l'agent PPO et plages explorées}
+    \label{tab:hyperparametres_ppo}
+
+    \renewcommand{\arraystretch}{1.15}
+    \small
+    \begin{tabular}{|p{5.8cm}|p{1.5cm}|p{2.5cm}|p{3.2cm}|}
+        \hline
+        \textbf{Hyperparamètre} &
+        \textbf{Symbole} &
+        \textbf{Valeur initiale} &
+        \textbf{Plage explorée} \\
+        \hline
+        Taux d'apprentissage (Adam) & $\eta$ & $3 \times 10^{-4}$ & $10^{-4}$ -- $10^{-3}$ \\
+        \hline
+        Facteur d'actualisation & $\gamma$ & $0{,}99$ & $0{,}95$ -- $0{,}995$ \\
+        \hline
+        Paramètre GAE & $\lambda$ & $0{,}95$ & $0{,}90$ -- $0{,}99$ \\
+        \hline
+        Coefficient de clipping & $\epsilon$ & $0{,}2$ & $0{,}1$ -- $0{,}3$ \\
+        \hline
+        Transitions collectées par itération & $T$ & $2\,048$ & $1\,024$ -- $4\,096$ \\
+        \hline
+        Époques d'optimisation par itération & $E$ & $10$ & $4$ -- $10$ \\
+        \hline
+        Taille des mini-lots & -- & $64$ & $32$ -- $256$ \\
+        \hline
+        Coefficient de la perte du critique & $c_v$ & $0{,}5$ & $0{,}5$ -- $1$ \\
+        \hline
+        Coefficient d'entropie & $c_e$ & $0{,}01$ & $0$ -- $0{,}05$ \\
+        \hline
+        Norme maximale du gradient & -- & $0{,}5$ & -- \\
+        \hline
+        Couches cachées (acteur et critique) & -- & $2 \times 64$ & $2 \times 64$ -- $2 \times 256$ \\
+        \hline
+        Nombre de graines aléatoires & -- & $5$ & -- \\
+        \hline
+    \end{tabular}
+
+    \vspace{0.2cm}
+    \parbox{0.95\textwidth}{
+        \footnotesize
+        \textit{Source : valeurs initiales de $\eta$, $\gamma$, $\lambda$, $T$, $E$,
+        de la taille des mini-lots et de l'architecture reprises de la configuration
+        MuJoCo de Schulman et al. (2017) ; $\epsilon = 0{,}2$ correspond à la valeur
+        la plus performante de leur comparaison. Les autres valeurs sont des points
+        de départ usuels, ajustés sur l'ensemble de validation.}
+    }
+\end{table}

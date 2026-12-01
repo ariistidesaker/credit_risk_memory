@@ -1,0 +1,507 @@
+%==============================================================================
+%  CHAPITRE 1 : Risque de crédit et problématique de son évaluation
+%  Version condensée (objectif : environ 13 pages)
+%==============================================================================
+\chapter{Risque de crédit et problématique de son évaluation}
+\label{chap:risque-credit}
+
+Le risque de crédit constitue l'une des principales catégories de risques
+auxquelles sont exposés les établissements financiers, dont la stabilité
+dépend directement de la qualité de leurs portefeuilles de prêts. Son
+évaluation repose traditionnellement sur l'analyse de la situation
+financière de l'emprunteur, de son historique de remboursement et des
+garanties associées au financement. Ce chapitre présente les fondements
+du risque de crédit, le processus d'octroi et de suivi, les méthodes de
+\textit{credit scoring} et la nature des données mobilisables. Il met
+ensuite en évidence les limites des approches traditionnelles et l'intérêt
+des signaux qualitatifs, afin de justifier le recours à une modélisation
+multimodale et dynamique du risque.
+
+%------------------------------------------------------------------------------
+\section{Généralités sur le risque de crédit}
+\label{sec:ch1-generalites}
+
+\subsection{Définition du risque de crédit}
+\label{subsec:ch1-definition}
+
+Le risque de crédit désigne la possibilité qu'un emprunteur ou une
+contrepartie ne respecte pas, totalement ou partiellement, ses engagements
+financiers conformément aux conditions contractuelles \parencite{BCBS2025}.
+Il ne se limite pas à la survenance effective d'un défaut : il englobe
+aussi la détérioration progressive de la qualité de crédit de l'emprunteur,
+qu'elle résulte de facteurs qui lui sont propres (baisse des revenus,
+hausse de l'endettement) ou de facteurs externes liés à l'environnement
+économique.
+
+Sa mesure repose sur trois paramètres fondamentaux \parencite{vanGreuning2020}.
+La \textbf{probabilité de défaut} (\textit{Probability of Default}, PD)
+mesure la probabilité qu'un emprunteur fasse défaut sur un horizon donné,
+généralement d'un an dans le cadre prudentiel de Bâle \parencite{BCBS2025}.
+La \textbf{perte en cas de défaut} (\textit{Loss Given Default}, LGD)
+correspond à la part de l'exposition qui ne sera pas récupérée, compte tenu
+des garanties et des coûts de recouvrement. L'\textbf{exposition au moment
+du défaut} (\textit{Exposure at Default}, EAD) désigne le montant dû
+lorsque le défaut survient. Ces paramètres déterminent la perte attendue
+(\textit{Expected Loss}, EL) :
+
+\begin{equation}
+    \EL = \PD \times \LGD \times \EAD
+    \label{eq:perte-attendue}
+\end{equation}
+
+Pour un crédit de 1\,000\,000 FCFA, avec une PD de 5\,\% et une LGD de
+40\,\%, la perte attendue s'élève ainsi à 20\,000 FCFA. Cette valeur est
+une estimation moyenne, et non le montant qui sera effectivement perdu.
+Elle se distingue de la perte inattendue (\textit{Unexpected Loss}, UL),
+qui représente les pertes susceptibles de dépasser ce niveau moyen dans
+des conditions défavorables et que les fonds propres doivent permettre
+d'absorber \parencite{vanGreuning2020}.
+
+\subsection{Typologie des risques associés au crédit}
+\label{subsec:ch1-typologie}
+
+Le risque de crédit prend plusieurs formes. Le \textbf{risque de défaut},
+forme centrale, correspond au non-respect des obligations de
+remboursement. Le \textbf{risque de dégradation} désigne la détérioration
+de la qualité de crédit en l'absence de défaut effectif, par exemple une
+baisse de notation. Le \textbf{risque de contrepartie} concerne les
+opérations interbancaires et les instruments dérivés, dont l'exposition
+varie avec la valeur de marché des transactions. Le \textbf{risque de
+concentration} résulte d'une exposition excessive à un même emprunteur,
+à un secteur ou à une zone géographique. Enfin, le \textbf{risque pays}
+découle de l'environnement économique, politique et réglementaire dans
+lequel évoluent les emprunteurs.
+
+Ces catégories ne sont pas indépendantes : une crise économique peut
+dégrader simultanément la situation de nombreuses entreprises d'un même
+secteur et concentrer les pertes. La gestion du risque doit donc
+considérer à la fois les caractéristiques individuelles des emprunteurs
+et les facteurs qui affectent plusieurs expositions en même temps
+\parencite{BCBS2025}. Cette diversité souligne l'intérêt de dépasser une
+analyse fondée sur les seules caractéristiques financières observées à
+un instant donné.
+
+%------------------------------------------------------------------------------
+\section{Processus traditionnel d'octroi et de suivi du crédit}
+\label{sec:ch1-processus}
+
+L'octroi d'un crédit mobilise un ensemble d'activités encadrées par des
+procédures internes, depuis la réception de la demande jusqu'au suivi du
+remboursement. Les principes du Comité de Bâle insistent sur des critères
+d'octroi clairement définis, une évaluation appropriée des emprunteurs et
+une surveillance continue des expositions \parencite{BCBS2025}. Ce
+processus peut être résumé en quatre étapes, représentées à la
+figure~\ref{fig:ch1-processus-credit}.
+
+\begin{figure}[htbp]
+    \centering
+    \resizebox{\textwidth}{!}{
+        \input{figures/partie1/processus_credit}
+    }
+    \caption{Représentation simplifiée du processus traditionnel d'octroi et de suivi du crédit}
+    \label{fig:ch1-processus-credit}
+    \source{Élaboré par l'auteur à partir des principes de gestion du risque de crédit du Comité de Bâle (2025).}
+\end{figure}
+
+\subsection{Étude du dossier de crédit}
+\label{subsec:ch1-dossier}
+
+La première étape consiste à recueillir et à vérifier les informations
+nécessaires à l'identification du demandeur et à la compréhension de son
+besoin de financement. Pour un particulier, le dossier contient notamment
+ses revenus, ses charges et ses engagements existants ; pour une
+entreprise, ses états financiers, ses relevés bancaires et des
+informations sur son activité et ses perspectives. La collecte
+s'accompagne d'un contrôle de cohérence et d'actualité des pièces,
+proportionné à la nature et à la complexité du crédit \parencite{EBA2020} :
+des informations incomplètes ou obsolètes compromettent toute l'analyse
+qui suit.
+
+\subsection{Analyse de la solvabilité de l'emprunteur}
+\label{subsec:ch1-solvabilite}
+
+L'analyse de la solvabilité vise à apprécier la capacité de l'emprunteur
+à honorer les échéances prévues. Elle porte sur sa situation financière
+(revenus, charges, actifs, dettes), sa capacité de remboursement, son
+historique de crédit, les garanties proposées et son environnement
+économique ou sectoriel. Elle mobilise des indicateurs tels que le ratio
+d'endettement, le taux d'effort ou le ratio de couverture du service de
+la dette. Les garanties limitent les pertes en cas de défaut, mais ne
+remplacent pas l'évaluation de la capacité de remboursement, qui doit
+rester le fondement de la décision \parencite{EBA2020}. Cette appréciation
+peut être quantifiée au moyen des modèles de scoring présentés à la
+section~\ref{sec:ch1-scoring}.
+
+\subsection{Décision d'octroi du crédit}
+\label{subsec:ch1-decision}
+
+Sur la base de cette analyse, des règles internes et des niveaux de
+délégation, l'établissement accepte le crédit, le refuse ou l'accepte sous
+conditions (garanties supplémentaires, ajustement du montant ou de la
+durée). La décision fixe également les caractéristiques contractuelles de
+l'opération : montant, durée, taux et échéancier. Elle peut impliquer
+plusieurs acteurs (analystes, gestionnaires de risques, comités de crédit)
+et doit être documentée afin d'en assurer la traçabilité et le contrôle
+\parencite{EBA2020}.
+
+\subsection{Suivi et gestion du portefeuille de crédit}
+\label{subsec:ch1-suivi}
+
+L'octroi ne met pas fin à la gestion du risque. Après le décaissement,
+l'établissement surveille le paiement des échéances, l'évolution de la
+situation financière de l'emprunteur, la valeur des garanties et le
+respect des engagements contractuels. Selon la gravité des difficultés
+observées, il peut renforcer la surveillance, demander des informations
+complémentaires, engager un recouvrement ou envisager une restructuration.
+Le Comité de Bâle et l'Autorité bancaire européenne recommandent à cet
+effet des dispositifs de surveillance continue des expositions et des
+changements qui affectent le profil de risque des emprunteurs
+\parencite{BCBS2025,EBA2020}.
+
+Cette étape est centrale pour notre recherche : la situation d'un
+emprunteur n'est pas stable pendant toute la durée du crédit, et la
+capacité à intégrer de nouvelles informations pour adapter les actions de
+suivi constitue l'enjeu d'une gestion dynamique du risque.
+
+%------------------------------------------------------------------------------
+\section{Le Credit Scoring et les modèles prédictifs}
+\label{sec:ch1-scoring}
+
+Le \textit{credit scoring} désigne l'ensemble des méthodes quantitatives
+qui transforment les caractéristiques observables d'un emprunteur en une
+mesure synthétique de son risque : probabilité de défaut, score numérique
+ou classe de risque. Au-delà de l'octroi, il sert à fixer des limites de
+crédit, à tarifer les financements et à suivre la relation client
+\parencite{WorldBank2019}. Son fonctionnement général est présenté à la
+figure~\ref{fig:ch1-credit-scoring}.
+
+\begin{figure}[!htb]
+    \centering
+    \resizebox{0.62\textwidth}{!}{
+        \input{figures/partie1/credit_scoring}
+    }
+    \caption{Fonctionnement général d'un système de credit scoring}
+    \label{fig:ch1-credit-scoring}
+    \source{Élaboré par l'auteur à partir des principes présentés dans les lignes directrices de la Banque mondiale (2019).}
+\end{figure}
+
+Les variables mobilisées décrivent l'emprunteur (situation
+professionnelle, ancienneté), sa situation financière (revenus,
+endettement, trésorerie), les caractéristiques du crédit (montant, durée,
+taux) et son historique de remboursement. À partir d'un historique
+d'emprunteurs, le modèle apprend la relation entre ces caractéristiques
+$X_i$ et une variable cible binaire $Y_i$, égale à 1 si l'emprunteur $i$
+fait défaut et à 0 sinon. Il estime ainsi la probabilité conditionnelle
+$P(Y_i=1 \mid X_i)$. Le score ne constitue pas pour autant la décision :
+l'établissement définit les seuils d'acceptation et intègre des
+contraintes réglementaires, commerciales et opérationnelles qui dépassent
+la seule prédiction statistique.
+
+\subsection{Méthodes statistiques classiques}
+
+Les premières approches reposent sur l'analyse discriminante, illustrée
+par le modèle d'\textcite{Altman1968}, qui combine plusieurs ratios
+financiers en un score linéaire pour prévoir la faillite des entreprises.
+La \textbf{régression logistique} est ensuite devenue la méthode de
+référence du scoring. Elle modélise la probabilité de défaut par :
+
+\begin{equation}
+    P(Y_i=1 \mid X_i)
+    =
+    \frac{1}{1+\exp\left(-\left(
+    \beta_0+\sum_{j=1}^{p}\beta_jX_{ij}
+    \right)\right)}
+    \label{eq:regression-logistique}
+\end{equation}
+
+où $X_{ij}$ est la valeur de la variable $j$ pour l'emprunteur $i$ et
+$\beta_j$ le coefficient associé. Simple à mettre en œuvre, elle produit
+des coefficients interprétables et des sorties directement lisibles comme
+des probabilités, ce qui en fait la référence de comparaison des autres
+modèles. Elle suppose cependant que le logarithme des chances de défaut
+est une fonction linéaire des variables, ce qui limite sa capacité à
+capter des interactions complexes.
+
+\subsection{Modèles de Machine Learning appliqués au credit scoring}
+
+Les méthodes de Machine Learning apprennent des relations non linéaires
+sans qu'il soit nécessaire d'en spécifier la forme \parencite{WorldBank2019}.
+Les \textbf{arbres de décision} segmentent les emprunteurs par séparations
+successives (endettement, revenus, historique) ; ils sont lisibles, mais
+instables et sujets au surapprentissage. Les \textbf{forêts aléatoires}
+\parencite{Breiman2001} agrègent de nombreux arbres construits sur des
+échantillons et des sous-ensembles de variables tirés aléatoirement, ce
+qui réduit la variance au prix d'une interprétation plus difficile. Le
+\textbf{Gradient Boosting} \parencite{Friedman2001} construit
+séquentiellement des arbres qui corrigent les erreurs des précédents ; il
+offre souvent les meilleures performances sur données tabulaires, mais
+exige un réglage soigneux des hyperparamètres. L'étude comparative de
+\textcite{Lessmann2015}, portant sur 41 algorithmes et huit jeux de
+données, montre toutefois qu'aucune méthode n'est universellement
+supérieure : les modèles doivent être comparés dans des conditions
+expérimentales cohérentes.
+
+\subsection{Évaluation des performances des modèles prédictifs}
+
+Un modèle de scoring s'évalue sur des données non utilisées lors de
+l'apprentissage, réparties en ensembles d'apprentissage, de validation et
+de test. Pour des données financières datées, une séparation
+chronologique est préférable à une séparation aléatoire, afin d'éviter la
+fuite d'information (\textit{data leakage}). Plusieurs critères
+complémentaires sont mobilisés. La \textbf{précision} et le
+\textbf{rappel}, calculés à partir de la matrice de confusion, traduisent
+le coût asymétrique des erreurs : un faux négatif conduit à financer un
+futur défaillant, un faux positif à refuser un emprunteur solvable.
+L'\textbf{AUC} (aire sous la courbe ROC) mesure la capacité de
+discrimination du modèle, indépendamment du seuil retenu. La
+\textbf{calibration} vérifie que les probabilités prédites correspondent
+aux fréquences de défaut observées, condition indispensable lorsqu'elles
+alimentent le calcul de la perte attendue. Les définitions formelles de
+ces métriques sont données en annexe~\ref{annexe:A-metriques}. La Banque
+mondiale souligne enfin l'importance de la validation, de la transparence
+et de l'équité des modèles \parencite{WorldBank2019}. Ces critères
+serviront à comparer les modèles de référence à l'approche proposée au
+chapitre~\ref{chap:resultats}.
+
+%------------------------------------------------------------------------------
+\section{Nature et exploitation des données dans l'évaluation du risque}
+\label{sec:ch1-donnees}
+
+La qualité de l'évaluation du risque dépend de la fiabilité, de
+l'actualisation et de la pertinence des informations mobilisées. Aux
+données structurées traditionnellement exploitées s'ajoutent
+progressivement des sources plus diversifiées, dont l'apport doit être
+apprécié avec prudence \parencite{WorldBank2019}.
+
+\subsection{Données structurées}
+\label{subsec:ch1-structurees}
+
+Les données structurées sont organisées selon un schéma prédéfini
+(champs, colonnes, enregistrements) et stockées dans des bases
+relationnelles ou des fichiers tabulaires. En matière de crédit, elles
+regroupent les données sociodémographiques, financières (revenus, dettes,
+flux de trésorerie, ratios), contractuelles (montant, durée, taux,
+garanties) et comportementales (retards, incidents, mouvements de compte).
+Directement exploitables par les modèles présentés précédemment, elles
+permettent de construire des indicateurs synthétiques de solvabilité.
+Elles peuvent toutefois comporter des valeurs manquantes, des erreurs,
+des incohérences entre sources ou des informations périmées, alors que le
+Comité de Bâle exige des données fiables, détaillées et actualisées
+\parencite{BCBS2025}. Surtout, elles ne représentent pas directement les
+informations qualitatives et contextuelles.
+
+\subsection{Données non structurées}
+\label{subsec:ch1-non-structurees}
+
+Les données non structurées ne suivent pas de schéma tabulaire : rapports
+d'audit, notes de conjoncture, rapports financiers, articles de presse
+spécialisée ou documents numérisés nécessitant une reconnaissance optique
+de caractères (OCR). Elles contiennent des informations absentes des bases
+structurées : un rapport d'audit peut signaler des tensions de trésorerie
+ou une incertitude sur la continuité d'exploitation, une note sectorielle
+une dégradation de l'environnement économique.
+
+Leur exploitation requiert des techniques de traitement automatique du
+langage naturel (\textit{Natural Language Processing}, NLP).
+\textcite{LoughranMcDonald2011} ont montré que l'interprétation du
+vocabulaire financier dépend fortement du contexte : les dictionnaires
+généraux de sentiment classent à tort comme négatifs de nombreux termes
+neutres en finance. Ce constat justifie le recours à des modèles de
+langage capables de produire des représentations sémantiques
+contextualisées. Ces données restent néanmoins hétérogènes, parfois
+ambiguës, redondantes ou obsolètes, et leur usage doit respecter les
+exigences de protection des données personnelles.
+
+\subsection{Complémentarité des données structurées et non structurées}
+\label{subsec:ch1-complementarite}
+
+Les deux types de données se complètent : les premières mesurent la
+situation quantitative de l'emprunteur, les secondes en éclairent le
+contexte et les perspectives. Une entreprise peut ainsi présenter des
+ratios satisfaisants et un historique de remboursement régulier, alors
+qu'un rapport d'audit récent signale la perte de contrats importants.
+L'information textuelle ne remplace pas les indicateurs financiers : elle
+justifie un approfondissement de l'analyse. À l'inverse, une information
+textuelle isolée doit être confrontée aux données financières, à sa date
+de publication et à sa fiabilité. La
+figure~\ref{fig:ch1-complementarite-donnees} illustre cette démarche :
+chaque flux est traité selon des méthodes propres, puis combiné dans une
+représentation enrichie de l'emprunteur.
+
+\begin{figure}[htbp]
+    \centering
+    \resizebox{0.85\textwidth}{!}{
+        \input{figures/partie1/complementarite_donnees}
+    }
+    \caption{Complémentarité des données structurées et non structurées dans l'évaluation du risque de crédit}
+    \label{fig:ch1-complementarite-donnees}
+    \source{Élaboré par l'auteur à partir de World Bank Group (2019).}
+\end{figure}
+
+Cette combinaison n'améliore pas automatiquement les performances : les
+informations ajoutées peuvent être redondantes ou bruitées, et toute
+information postérieure à la date de décision doit être exclue. Son
+apport doit donc être évalué empiriquement. Cette complémentarité
+constitue le fondement de l'approche multimodale proposée dans ce
+mémoire.
+
+%------------------------------------------------------------------------------
+\section{Limites des approches traditionnelles d'évaluation du risque de crédit}
+\label{sec:ch1-limites}
+
+Les modèles statistiques et d'apprentissage automatique ont structuré la
+gestion du risque de crédit. Ils présentent néanmoins quatre limites,
+d'intensité variable selon les données utilisées, la fréquence de mise à
+jour des modèles et leur contexte d'utilisation.
+
+\paragraph{Disponibilité et qualité des données.}
+La performance d'un modèle dépend de la qualité et de la représentativité
+de ses données d'apprentissage. Les informations déclarées et les
+historiques internes peuvent être insuffisants, notamment pour les
+nouveaux clients, et un modèle développé sur une population n'est pas
+directement transposable à une autre \parencite{WorldBank2019}.
+
+\paragraph{Représentation de l'information.}
+Les approches classiques reposent sur des variables numériques. Un ratio
+d'endettement mesure une situation, mais n'en explique ni les causes ni
+les perspectives. Les événements décrits dans des documents textuels
+restent sous-exploités lorsque le système ne dispose pas de mécanismes
+pour les transformer en caractéristiques et les combiner aux données
+financières.
+
+\paragraph{Dimension temporelle.}
+Un modèle construit sur un échantillon historique fixe perd en pertinence
+lorsque la situation des emprunteurs, les conditions macroéconomiques ou
+les comportements évoluent. \textcite{Sousa2016} mettent en évidence
+cette dégradation temporelle des modèles de scoring et proposent des
+mécanismes d'apprentissage dynamique. Les modèles classiques peuvent
+certes être réentraînés, mais cette adaptation n'est pas toujours
+intégrée de manière continue au processus d'évaluation.
+
+\paragraph{Dimension décisionnelle.}
+Un modèle prédictif estime un risque à un instant donné ; il ne détermine
+pas la meilleure action à entreprendre. Lorsque les décisions reposent sur
+des seuils de score, elles ne représentent pas explicitement les
+conséquences successives des actions : une surveillance renforcée, par
+exemple, produit de nouvelles informations qui modifient l'évaluation
+suivante. Estimer correctement un risque ne revient donc pas à optimiser
+une stratégie de gestion de ce risque.
+
+Ces limites ne remettent pas en cause l'utilité des méthodes existantes.
+Elles invitent à les compléter par des mécanismes qui enrichissent
+l'information exploitée et prennent en compte l'évolution du risque dans
+le temps.
+
+%------------------------------------------------------------------------------
+\section{Apport des signaux qualitatifs et contextuels dans l'évaluation du risque}
+\label{sec:ch1-signaux}
+
+Les signaux qualitatifs et contextuels désignent les informations qui
+caractérisent la situation d'un emprunteur au-delà des données
+financières chiffrées. Ils concernent la gestion et la gouvernance
+(changement de direction, difficultés organisationnelles), l'activité
+économique (évolution de la demande, ruptures d'approvisionnement, perte
+de clients), l'environnement sectoriel et concurrentiel (concurrence,
+réglementation), le contexte macroéconomique (inflation, taux d'intérêt)
+et la situation financière ou opérationnelle décrite dans les rapports
+d'audit et de suivi (tensions de trésorerie, continuité d'exploitation).
+Ces catégories interagissent : un choc macroéconomique peut accroître les
+coûts d'une entreprise, fragiliser ses relations commerciales, puis
+détériorer sa situation financière.
+
+Leur principal intérêt est l'anticipation, car certains événements
+apparaissent dans les documents avant d'affecter les états financiers.
+\textcite{TsaiLuHung2016} montrent que les articles de presse et les
+publications des entreprises apportent un contenu informationnel
+complémentaire à l'évaluation du risque de crédit, et
+\textcite{LuShenWei2013} utilisent la presse financière comme signal
+d'alerte précoce de défaillance, en complément des variables financières.
+Les signaux qualitatifs permettent ainsi d'identifier des fragilités
+invisibles dans les ratios, de mieux comprendre les causes d'une
+dégradation et d'enrichir l'interprétation des scores.
+
+Leur exploitation exige cependant des précautions. La fiabilité varie
+selon la source : un rapport d'audit, une communication d'entreprise et un
+article de presse n'offrent pas le même degré de vérifiabilité. Les
+textes peuvent être ambigus ou subjectifs, et une information négative
+n'annonce pas nécessairement un défaut. La dimension temporelle est
+déterminante : seuls les documents disponibles à la date de la décision
+peuvent être utilisés. Enfin, leur traitement doit respecter les
+exigences de confidentialité et de gouvernance des données. Les signaux
+qualitatifs ne se substituent donc pas aux indicateurs financiers : ils
+les complètent.
+
+%------------------------------------------------------------------------------
+\section{Vers une modélisation dynamique du risque de crédit}
+\label{sec:ch1-dynamique}
+
+Les limites précédentes montrent que l'évaluation du risque ne peut se
+réduire à une opération ponctuelle réalisée lors de l'octroi. Pour une
+entreprise, une baisse du chiffre d'affaires, la perte d'un client
+important ou un changement de réglementation peuvent modifier la capacité
+de remboursement ; pour un particulier, une perte d'emploi ou de nouvelles
+dettes. Ces évolutions ne provoquent pas un défaut immédiat, mais se
+manifestent progressivement, et deux emprunteurs semblables à une date
+donnée peuvent suivre des trajectoires de risque très différentes.
+
+Une approche dynamique représente donc le risque comme un phénomène
+évolutif, à travers une succession d'observations et de réévaluations
+(figure~\ref{fig:ch1-evolution-dynamique-risque}) : observation de la
+situation, actualisation des informations, réévaluation du risque, puis
+adaptation du suivi. Chaque décision doit être analysée à partir des
+seules données accessibles au moment où elle est prise, ce qui rejoint
+les travaux de \textcite{Sousa2016} sur l'adaptation des modèles à
+l'évolution temporelle des données.
+
+\input{figures/partie1/evolution_dynamique_risque}
+
+Dans ce cadre, l'emprunteur est décrit à chaque période par un
+\textbf{état multimodal}, représentation synthétique qui combine ses
+caractéristiques financières, son comportement de remboursement, les
+signaux qualitatifs extraits des documents et des informations sur son
+environnement économique. Cette notion conduit à distinguer deux
+problèmes complémentaires :
+
+\begin{enumerate}
+    \item le \textbf{problème prédictif}, qui consiste à estimer le niveau
+    de risque à partir de l'état observé ;
+    \item le \textbf{problème décisionnel}, qui consiste à choisir l'action
+    de gestion appropriée (maintenir le suivi, renforcer la surveillance,
+    demander des informations complémentaires, réévaluer l'exposition)
+    en tenant compte de ses conséquences sur les états futurs.
+\end{enumerate}
+
+La modélisation dynamique ne se résume donc pas à recalculer
+périodiquement un score : elle représente aussi les liens entre les états
+successifs et les décisions prises.
+
+Ces deux besoins orientent le système étudié dans ce mémoire. Les
+\textit{Large Language Models} (LLM) seront mobilisés pour transformer les
+documents textuels en représentations et en signaux qualitatifs, combinés
+aux données structurées dans un état multimodal. Le Deep Reinforcement
+Learning fournira ensuite un cadre pour apprendre, dans un environnement
+simulé, une politique de gestion séquentielle à partir de cet état. Le
+choix de l'algorithme Proximal Policy Optimization (PPO) et la définition
+précise des états, des actions et des récompenses seront présentés dans
+la deuxième partie.
+
+%------------------------------------------------------------------------------
+\sectionNonNumerotee{Conclusion du chapitre}
+
+Ce chapitre a présenté les fondements du risque de crédit, le processus
+d'octroi et de suivi des financements et les méthodes de
+\textit{credit scoring}, de la régression logistique aux algorithmes
+d'ensemble. Il a montré que l'efficacité de ces méthodes dépend de la
+qualité des données et que les informations structurées ne décrivent pas
+tous les facteurs qui influencent la capacité de remboursement. Les
+documents textuels apportent des signaux qualitatifs et contextuels
+complémentaires, à condition d'en contrôler la fiabilité et la
+disponibilité temporelle.
+
+Le caractère évolutif du risque conduit en outre à distinguer
+l'estimation ponctuelle du risque de la gestion des décisions successives.
+Ces constats justifient une approche qui combine données multimodales et
+prise en compte de la dimension décisionnelle. Le chapitre suivant
+présente l'état de l'art des technologies mobilisées à cette fin : Deep
+Learning, architecture Transformer et LLM, puis apprentissage par
+renforcement profond et algorithme PPO.

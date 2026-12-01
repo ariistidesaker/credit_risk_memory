@@ -1,0 +1,77 @@
+
+% ============================================================
+% FIGURE : LIMITES DES APPROCHES TRADITIONNELLES
+% Fichier : figures/partie1/limites_approches_traditionnelles.tex
+% Disposition : radiale
+% ============================================================
+
+\begin{figure}[htbp]
+    \centering
+    \resizebox{0.95\textwidth}{!}{%
+    \begin{tikzpicture}[
+        >=Stealth,
+        central/.style={
+            rectangle,
+            rounded corners=4pt,
+            draw=black!75,
+            fill=gray!15,
+            thick,
+            text width=3.4cm,
+            minimum height=1.5cm,
+            align=center,
+            font=\bfseries
+        },
+        limit/.style={
+            rectangle,
+            rounded corners=3pt,
+            draw=black!65,
+            fill=blue!5,
+            thick,
+            text width=3.6cm,
+            minimum height=1.35cm,
+            align=center,
+            font=\small
+        },
+        link/.style={
+            -{Stealth[length=3mm]},
+            thick,
+            draw=black!65
+        }
+    ]
+
+    % Bloc central
+    \node[central] (centre) at (0,0)
+        {Évaluation traditionnelle\\du risque de crédit};
+
+    % Limites périphériques
+    \node[limit] (donnees) at (0,3.2)
+        {\textbf{Données}\\
+        Disponibilité, qualité\\
+        et représentativité};
+
+    \node[limit] (representation) at (5.2,0)
+        {\textbf{Représentation}\\
+        Exploitation partielle\\
+        de l'information};
+
+    \node[limit] (temps) at (0,-3.2)
+        {\textbf{Dimension temporelle}\\
+        Évolution du risque\\
+        et adaptation des modèles};
+
+    \node[limit] (decision) at (-5.2,0)
+        {\textbf{Décision}\\
+        Distinction entre\\
+        prédiction et action};
+
+    % Connexions vers le centre
+    \draw[link] (donnees.south) -- (centre.north);
+    \draw[link] (representation.west) -- (centre.east);
+    \draw[link] (temps.north) -- (centre.south);
+    \draw[link] (decision.east) -- (centre.west);
+
+    \end{tikzpicture}%
+    }
+    \caption{Principales limites des approches traditionnelles d'évaluation du risque de crédit}
+    \label{fig:ch1-limites-approches-traditionnelles}
+\end{figure}

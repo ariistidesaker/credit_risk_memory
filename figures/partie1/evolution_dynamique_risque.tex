@@ -1,0 +1,99 @@
+
+% ============================================================
+% FIGURE : EVOLUTION DYNAMIQUE DU RISQUE DE CREDIT
+% Fichier : figures/partie1/evolution_dynamique_risque.tex
+% Disposition : progression verticale avec boucle de retour
+% ============================================================
+
+\begin{figure}[htbp]
+    \centering
+    \resizebox{0.82\textwidth}{!}{%
+    \begin{tikzpicture}[
+        >=Stealth,
+        node distance=1.15cm,
+        boxstyle/.style={
+            rectangle,
+            rounded corners=4pt,
+            draw=black!70,
+            thick,
+            minimum width=5.2cm,
+            minimum height=1.05cm,
+            text width=4.8cm,
+            align=center,
+            font=\small
+        },
+        observation/.style={
+            boxstyle,
+            fill=blue!8
+        },
+        evaluation/.style={
+            boxstyle,
+            fill=orange!12
+        },
+        decision/.style={
+            boxstyle,
+            fill=green!9
+        },
+        evolution/.style={
+            boxstyle,
+            fill=gray!15
+        },
+        flow/.style={
+            -{Stealth[length=3mm]},
+            thick,
+            draw=black!75
+        },
+        feedback/.style={
+            -{Stealth[length=3mm]},
+            thick,
+            dashed,
+            draw=blue!70
+        }
+    ]
+
+    % Progression temporelle
+    \node[observation] (obs1) at (0,0)
+        {\textbf{Période } $t$\\
+        Observation des données disponibles};
+
+    \node[evaluation, below=of obs1] (eval1)
+        {\textbf{Évaluation du risque}\\
+        Analyse de la situation de l'emprunteur};
+
+    \node[decision, below=of eval1] (dec1)
+        {\textbf{Décision de gestion}\\
+        Action adaptée à la situation observée};
+
+    \node[evolution, below=of dec1] (evol)
+        {\textbf{Évolution de la situation}\\
+        Effets des événements et des actions};
+
+    \node[observation, below=of evol] (obs2)
+        {\textbf{Période } $t+1$\\
+        Nouvelles observations et informations};
+
+    % Flux principal
+    \draw[flow] (obs1) -- (eval1);
+    \draw[flow] (eval1) -- (dec1);
+    \draw[flow] (dec1) -- (evol);
+    \draw[flow] (evol) -- (obs2);
+
+    % Boucle de rétroaction
+    \draw[feedback]
+        (obs2.east) -- ++(2.0,0)
+        |- node[pos=0.25,right,align=left,font=\small]
+        {Actualisation\\de l'information}
+        (eval1.east);
+
+    % Indication temporelle
+    \node[rotate=90,font=\bfseries,text=black!65]
+        at (-4.1,-2.0) {Progression temporelle};
+
+    \draw[->,thick,black!60]
+        (-3.7,0.5) -- (-3.7,-5.3);
+
+    \end{tikzpicture}%
+    }
+    \caption{Principe général d'une démarche dynamique de suivi du risque de crédit}
+    \label{fig:ch1-evolution-dynamique-risque}
+\end{figure}

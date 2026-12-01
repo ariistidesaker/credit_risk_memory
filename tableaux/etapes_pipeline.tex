@@ -1,0 +1,35 @@
+\begin{table}[!htb]
+    \centering
+    \caption{Étapes du pipeline, commandes et artefacts produits}
+    \label{tab:etapes_pipeline}
+    \renewcommand{\arraystretch}{1.15}
+    \small
+    \begin{tabularx}{\textwidth}{|p{2.3cm}|X|p{4.6cm}|}
+        \hline
+        \textbf{Commande} & \textbf{Traitement} & \textbf{Artefacts} \\
+        \hline
+        \texttt{prepare} & Lecture des fichiers Freddie Mac, panel mensuel, issues des prêts & \texttt{loans.parquet}, \texttt{panel.parquet} \\
+        \hline
+        \texttt{beigebook} & Collecte et découpage des rapports par district & \texttt{beigebook.jsonl} \\
+        \hline
+        \texttt{text} & Segmentation, embeddings, extraction et quantification des signaux & \texttt{text\_features.parquet}, \texttt{text\_signals.parquet} \\
+        \hline
+        \texttt{features} & Table prêt $\times$ mois multimodale et étiquettes & \texttt{features.parquet}, \texttt{feature\_spec.json} \\
+        \hline
+        \texttt{pd} & Modèles de probabilité de défaut, test de H1 & \texttt{pd\_*.joblib}, \texttt{pd\_metrics.json} \\
+        \hline
+        \texttt{baselines} & Réglage des seuils des règles R2 et R3 & \texttt{rules.json} \\
+        \hline
+        \texttt{tune-ppo} & Réglage des hyperparamètres de PPO & \texttt{ppo\_best.json} \\
+        \hline
+        \texttt{train-ppo}, \texttt{train-dqn} & Entraînement des agents, cinq graines & \texttt{best.pt}, \texttt{training\_log.csv} \\
+        \hline
+        \texttt{evaluate}, \texttt{sensitivity} & Évaluation appariée, tests statistiques, robustesse & \texttt{summary.csv}, \texttt{results.json} \\
+        \hline
+        \texttt{report} & Figures et tableaux du chapitre~\ref{chap:resultats} & fichiers PDF et \LaTeX{} \\
+        \hline
+    \end{tabularx}
+
+    \vspace{0.2cm}
+    \parbox{0.95\textwidth}{\footnotesize\textit{Source : élaboration personnelle.}}
+\end{table}

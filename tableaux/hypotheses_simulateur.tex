@@ -1,0 +1,36 @@
+\begin{table}[!htb]
+    \centering
+    \caption{Paramètres hypothétiques de l'environnement et valeurs par défaut}
+    \label{tab:hypotheses_simulateur}
+    \renewcommand{\arraystretch}{1.15}
+    \small
+    \begin{tabularx}{\textwidth}{|p{4.6cm}|p{2.6cm}|X|}
+        \hline
+        \textbf{Paramètre} & \textbf{Valeur} & \textbf{Rôle} \\
+        \hline
+        Horizon d'un épisode & 24 mois & Durée maximale du suivi d'un prêt \\
+        \hline
+        Décalage d'information & 2 mois & Âge de la situation de paiement observée en surveillance normale \\
+        \hline
+        Durée de la surveillance renforcée & 3 mois & Période pendant laquelle $a_1$ supprime le décalage \\
+        \hline
+        Coûts des actions & 25 / 50 / 100 / 1\,000~\$ & Surveillance renforcée (par mois), demande d'informations, réévaluation, mesure de gestion \\
+        \hline
+        Coût de détection tardive & 200~\$ par mois & Mois de retard réel sans réaction de la banque \\
+        \hline
+        Signal de difficulté de $a_3$ & 3 mois ; 0,7 ; 0,05 & Horizon, sensibilité et taux de faux positifs \\
+        \hline
+        Effet de $a_4$ & 0,30 ; 0,25 ; 12 mois & Probabilité d'éviter le défaut, réduction de la LGD sinon, durée de l'effet \\
+        \hline
+        Poids de la récompense & $\lambda_1 = \dots = \lambda_4 = 1$ & Coûts exprimés dans la même unité (dollar) \\
+        \hline
+    \end{tabularx}
+
+    \vspace{0.2cm}
+    \parbox{0.95\textwidth}{
+        \footnotesize
+        \textit{Source : élaboration personnelle. Ces valeurs sont des hypothèses de
+        modélisation, regroupées dans le fichier de configuration et étudiées par
+        analyse de sensibilité (chapitre~\ref{chap:resultats}).}
+    }
+\end{table}

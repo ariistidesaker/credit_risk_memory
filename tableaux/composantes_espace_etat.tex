@@ -1,0 +1,50 @@
+\begin{table}[htbp]
+    \centering
+    \caption{Composantes de l'espace d'état du système proposé}
+    \label{tab:composantes_espace_etat}
+
+    \renewcommand{\arraystretch}{1.4}
+    \begin{tabular}{|p{3cm}|p{4cm}|p{6cm}|}
+        \hline
+        \textbf{Composante} &
+        \textbf{Notation} &
+        \textbf{Exemples d'informations} \\
+        \hline
+
+        Données financières structurées &
+        $\mathbf{x}_{i,t}$ &
+        Revenus, charges, montant du crédit, capital restant dû, taux d'endettement, retards de paiement. \\
+        \hline
+
+        Embeddings sémantiques &
+        $\mathbf{e}_{i,t}$ &
+        Représentations vectorielles des documents financiers, rapports et informations contextuelles. \\
+        \hline
+
+        Signaux qualitatifs &
+        $\mathbf{q}_{i,t}$ &
+        Dégradation de l'activité, difficultés opérationnelles, évolution sectorielle défavorable, tensions économiques. \\
+        \hline
+
+        Représentation multimodale &
+        $\mathbf{h}_{i,t}$ &
+        Fusion des données structurées, des embeddings et des signaux qualitatifs. \\
+        \hline
+
+        Variables complémentaires &
+        $\mathbf{c}_{i,t}$ &
+        Informations relatives au suivi du crédit ou aux décisions antérieures, si elles sont disponibles et pertinentes. \\
+        \hline
+
+        État final &
+        $S_{i,t}$ &
+        Représentation numérique transmise à l'agent PPO pour sélectionner une action. \\
+        \hline
+    \end{tabular}
+
+    \vspace{0.2cm}
+    \parbox{0.95\textwidth}{
+        \footnotesize
+        \textit{Source : Élaboration personnelle.}
+    }
+\end{table}

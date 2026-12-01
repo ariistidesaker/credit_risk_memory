@@ -1,0 +1,74 @@
+%==============================================================================
+%  Page de garde — conforme au modèle du Dakar Institute of Technology
+%  (police Times, comme dans le modèle ; valeurs dans configuration/informations.tex)
+%==============================================================================
+\begin{titlepage}
+\thispagestyle{empty}
+\newgeometry{top=2.4cm,bottom=2.2cm,left=2.4cm,right=2.1cm}
+\singlespacing
+\rmfamily
+\begin{center}
+
+  % --- Établissement et logo ---
+  {\fontsize{21}{25}\selectfont\bfseries \etablissement\par}
+  \vspace{0.35cm}
+  \IfFileExists{figures/\logoEtablissement.png}{%
+    \includegraphics[width=5.4cm]{\logoEtablissement}\par}{}
+  \vspace{0.45cm}
+
+  % --- Habilitation, accréditation, domaine, etc. (14 pt gras) ---
+  {\fontsize{14}{17}\selectfont\bfseries
+    \habilitation\\[0.28cm]
+    \accreditation\\[0.28cm]
+    Domaine : \domaine\\[0.28cm]
+    Département : \departement\\[0.28cm]
+    Spécialité : \specialite\par}
+  \vspace{0.35cm}
+
+  % --- Mémoire, auteur, diplôme (16 pt) ---
+  {\fontsize{16}{19}\selectfont
+    \textbf{MÉMOIRE}\\[0.3cm]
+    Présenté par\\[0.3cm]
+    \textbf{\auteurMemoire}\\[0.3cm]
+    Pour l'obtention du diplôme de\\[0.3cm]
+    \textbf{\diplome}\par}
+  \vspace{0.45cm}
+
+  % --- Sujet (22 pt pour « SUJET : », titre un peu plus petit car long) ---
+  {\fontsize{22}{26}\selectfont\bfseries SUJET :\par}
+  \vspace{0.3cm}
+  {\fontsize{17}{21}\selectfont\bfseries \titreMemoire\par}
+  \vspace{0.5cm}
+
+  % --- Soutenance et jury (12 pt) ---
+  {\fontsize{12}{14}\selectfont\bfseries
+    Soutenu à \lieuSoutenance{} le \dateSoutenance{} devant le jury composé de :\par}
+  \vspace{0.25cm}
+
+  {\renewcommand{\policeTableaux}{\rmfamily}\footnotesize
+  \renewcommand{\arraystretch}{1.6}
+  \begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}X|
+                               >{\raggedright\arraybackslash}X|
+                               >{\raggedright\arraybackslash}X|}
+    \hline
+    \multicolumn{1}{|c|}{\textbf{Prénom \& Nom}} &
+    \multicolumn{1}{c|}{\textbf{Grade / Titre}} &
+    \multicolumn{1}{c|}{\textbf{Structure de rattachement}} \\ \hline
+    \textbf{Président : \textit{\juryPresident}}
+      & \juryPresidentGrade & \juryPresidentStructure \\ \hline
+    \textbf{Superviseur : \textit{\jurySuperviseur}}
+      & \jurySuperviseurGrade & \jurySuperviseurStructure \\ \hline
+    \textbf{Co-encadreur : \textit{\juryCoEncadreur}}
+      & \juryCoEncadreurGrade & \juryCoEncadreurStructure \\ \hline
+    \textbf{Examinateur 1 : \textit{\juryExaminateurUn}}
+      & \juryExaminateurUnGrade & \juryExaminateurUnStructure \\ \hline
+    \textbf{Examinateur 2 : \textit{\juryExaminateurDeux}}
+      & \juryExaminateurDeuxGrade & \juryExaminateurDeuxStructure \\ \hline
+  \end{tabularx}\par}
+  \vspace{0.3cm}
+
+  {\fontsize{12}{14}\selectfont\bfseries Année Académique : \anneeAcademique\par}
+
+\end{center}
+\restoregeometry
+\end{titlepage}

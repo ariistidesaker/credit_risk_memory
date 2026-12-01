@@ -1,0 +1,56 @@
+
+%==============================================================================
+% FIGURE : FONCTIONNEMENT GENERAL DU CREDIT SCORING
+% Fichier : figures/partie1/credit_scoring.tex
+%==============================================================================
+
+\begin{tikzpicture}[
+    node distance=0.55cm,
+    bloc/.style={
+        rectangle,
+        rounded corners=3pt,
+        draw=black,
+        thick,
+        align=center,
+        text width=9cm,
+        minimum height=0.95cm,
+        inner sep=7pt,
+        font=\small
+    },
+    fleche/.style={
+        -{Stealth[length=2.5mm]},
+        thick
+    }
+]
+
+\node[bloc] (donnees) {
+    \textbf{Données de l'emprunteur}\\
+    Revenus, charges, historique de crédit, endettement, caractéristiques du prêt
+};
+
+\node[bloc, below=of donnees] (pretraitement) {
+    \textbf{Prétraitement et sélection des variables}\\
+    Nettoyage, transformation, encodage et construction des variables
+};
+
+\node[bloc, below=of pretraitement] (modele) {
+    \textbf{Modèle prédictif}\\
+    Régression logistique, arbre de décision, Random Forest, Gradient Boosting
+};
+
+\node[bloc, below=of modele] (score) {
+    \textbf{Estimation du risque}\\
+    Score de crédit ou probabilité de défaut (PD)
+};
+
+\node[bloc, below=of score] (decision) {
+    \textbf{Aide à la décision}\\
+    Classification du risque selon les seuils et règles de l'établissement
+};
+
+\draw[fleche] (donnees) -- (pretraitement);
+\draw[fleche] (pretraitement) -- (modele);
+\draw[fleche] (modele) -- (score);
+\draw[fleche] (score) -- (decision);
+
+\end{tikzpicture}

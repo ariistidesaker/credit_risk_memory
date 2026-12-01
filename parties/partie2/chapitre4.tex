@@ -1,0 +1,338 @@
+%==============================================================================
+%  CHAPITRE 4 : Conception du module Frozen LLM
+%  Version condensée (objectif : environ 11 pages)
+%==============================================================================
+\chapter{Conception du module Frozen LLM pour la quantification du risque qualitatif}
+\label{chap:frozen-llm}
+
+%------------------------------------------------------------------------------
+\section{Introduction du chapitre}
+\label{sec:ch4-introduction}
+
+Ce chapitre conçoit le module chargé de transformer les documents
+textuels en informations exploitables par le reste du système. Le module
+repose sur un modèle de langage pré-entraîné dont les paramètres restent
+figés. Il produit deux types de sorties complémentaires : des
+représentations sémantiques (\textit{embeddings}) et des signaux qualitatifs
+quantifiés. Il ne prend aucune décision de crédit : ses sorties sont
+combinées aux variables financières dans l'état multimodal défini au
+chapitre~\ref{chap:architecture}. Le chapitre justifie l'approche, présente
+le choix du modèle, la préparation des documents, l'extraction des
+embeddings et des signaux, leur quantification et leur évaluation.
+
+%------------------------------------------------------------------------------
+\section{Justification du recours aux Frozen LLM}
+\label{sec:ch4-justification}
+
+Deux stratégies permettent d'exploiter un LLM sur des documents
+financiers : l'adapter au domaine par fine-tuning ou l'utiliser tel quel,
+en mode gelé. Le fine-tuning peut améliorer la spécialisation du modèle,
+mais il exige un corpus annoté représentatif, des ressources de calcul
+importantes et un protocole d'entraînement propre. L'approche gelée
+concentre au contraire l'effort sur la préparation des documents,
+l'extraction et l'évaluation des sorties.
+
+Ce choix présente cinq avantages dans le cadre du mémoire : il réduit les
+besoins d'entraînement ; il limite la dépendance aux données annotées,
+qui restent nécessaires pour l'évaluation mais en quantité bien moindre ;
+il stabilise le modèle de représentation, ce qui rend les expériences
+comparables à version, prétraitement et paramètres d'inférence
+identiques ; il sépare clairement l'extraction de la décision ; enfin, il
+permet de tester plusieurs stratégies de fusion sans réentraîner le
+modèle de langage. Le caractère figé ne concerne que le LLM : la couche de
+projection, le module de fusion et l'agent PPO restent entraînables.
+
+L'approche a aussi des limites. Un modèle généraliste peut mal
+interpréter le vocabulaire comptable ou les formulations sectorielles,
+notamment en français. Un embedding peut bien représenter le contenu
+général d'un document sans faire ressortir ce qui importe pour le risque.
+Les sorties génératives peuvent contenir des erreurs ou des
+hallucinations. Enfin, une lacune du modèle ne peut pas être corrigée par
+apprentissage de ses paramètres, et le coût d'inférence demeure. Ces
+limites justifient le protocole de sélection et d'évaluation présenté
+ci-après.
+
+%------------------------------------------------------------------------------
+\section{Étude et sélection du modèle de langage}
+\label{sec:ch4-selection}
+
+Le modèle est choisi selon huit critères : compréhension du français,
+compréhension du domaine financier, qualité des représentations, capacité
+d'extraction selon un format contrôlé, ressources matérielles requises,
+fenêtre de contexte, licence, et possibilité d'exécution locale
+reproductible.
+
+Il faut distinguer deux catégories de modèles. Les \textbf{modèles
+génératifs} produisent du texte et conviennent à l'extraction de signaux
+selon des consignes. Les \textbf{modèles d'embeddings} sont entraînés à
+produire des vecteurs dont la géométrie reflète la proximité de sens ; ils
+fournissent en général de meilleures représentations que les états
+cachés d'un modèle génératif. Cette distinction conduit à étudier une
+architecture à deux modèles, l'un pour les signaux, l'autre pour les
+embeddings, à comparer à une solution à modèle unique.
+
+Trois candidats sont retenus (tableau~\ref{tab:modeles_candidats_frozen_llm}).
+\textit{Qwen3-4B-Instruct-2507} est un modèle génératif multilingue
+d'environ quatre milliards de paramètres, doté d'une fenêtre de contexte
+de 262\,144 tokens et distribué sous licence Apache 2.0
+\parencite{Qwen3Instruct2507}. \textit{BGE-M3} est un modèle d'embeddings
+multilingue fondé sur XLM-RoBERTa, qui produit des vecteurs de dimension
+1\,024 pour des séquences jusqu'à 8\,192 tokens, sous licence MIT
+\parencite{BGEM3}. \textit{Qwen3-Embedding-0.6B}, plus léger (0,6 milliard
+de paramètres, plus de 100 langues, dimension jusqu'à 1\,024), permet
+d'étudier un fonctionnement sur ressources limitées
+\parencite{Qwen3Embedding06}.
+
+\input{tableaux/modeles_candidats_frozen_llm}
+
+La sélection procède en trois temps : un filtrage sur fiches techniques
+et licences ; une évaluation sur un même échantillon de documents
+représentatifs, avec des métriques propres à chaque fonction (exactitude
+des extractions pour le modèle génératif, qualité de la similarité et de
+la recherche pour les modèles d'embeddings) ; et une mesure des
+contraintes opérationnelles (temps d'inférence, mémoire). Les
+caractéristiques publiées des modèles constituent une base de
+comparaison, non une preuve de leur supériorité pour le risque de crédit.
+
+%------------------------------------------------------------------------------
+\section{Préparation et structuration des données textuelles}
+\label{sec:ch4-preparation}
+
+La préparation applique au module les principes du
+chapitre~\ref{chap:architecture} et suit huit étapes : acquisition,
+enregistrement des métadonnées, extraction du texte, nettoyage,
+déduplication et contrôle de qualité, segmentation, association des
+métadonnées aux segments et constitution du corpus préparé.
+
+\paragraph{Acquisition et extraction.}
+Chaque document est enregistré avec ses métadonnées : identifiant,
+source, titre, type, langue, format, référence d'origine et trois
+repères temporels à ne pas confondre, à savoir la date de publication,
+la date de disponibilité et la période décrite (un rapport publié en
+mars peut porter sur l'année précédente). Le texte est extrait
+directement des fichiers numériques, ou par OCR pour les documents
+numérisés, avec un contrôle renforcé des montants, dates et pourcentages,
+souvent mal reconnus. Les tableaux financiers sont extraits avec leurs
+intitulés, unités et périodes, et non comme une suite de valeurs
+isolées.
+
+\paragraph{Nettoyage et contrôle de qualité.}
+Le nettoyage supprime les caractères parasites, les en-têtes et pieds de
+page répétés et les problèmes d'encodage, mais conserve les négations,
+les nombres, les variations et les expressions temporelles. Les doublons
+sont détectés par identifiant, empreinte numérique ou comparaison
+textuelle. Les documents illisibles, sans métadonnées essentielles ou
+non pertinents sont corrigés, isolés ou exclus.
+
+\paragraph{Segmentation et dimension temporelle.}
+Les documents sont découpés en segments cohérents (paragraphes ou
+sous-sections), dont la taille et le chevauchement seront fixés
+expérimentalement selon le modèle retenu. Chaque segment conserve
+l'identifiant de son document, sa section, sa position et ses repères
+temporels, ce qui assure une traçabilité complète du document à la
+représentation finale. Un segment n'est utilisable à la date $t$ que si
+$t_j^{\text{disp}} \leq t$ ; lorsque la date de disponibilité est
+incertaine, une règle prudente exclut le document.
+
+%------------------------------------------------------------------------------
+\section{Extraction des représentations sémantiques (embeddings)}
+\label{sec:ch4-embeddings}
+
+Le modèle d'embeddings, aux paramètres $\theta$ figés, transforme chaque
+segment $C_{j,k}$ en un vecteur :
+
+\begin{equation}
+    \mathbf{e}_{j,k} = f_{\theta}(C_{j,k}) \in \R^{d_l}
+\end{equation}
+
+où $d_l$ est fixé par le modèle (1\,024 pour BGE-M3). Le texte est
+tokenisé, traité par les couches du Transformer, puis résumé par une
+opération de pooling propre au modèle. Les vecteurs sont normalisés en
+norme L2, $\tilde{\mathbf{e}}_{j,k} = \mathbf{e}_{j,k}/\|\mathbf{e}_{j,k}\|_2$,
+ce qui rend la similarité cosinus égale au produit scalaire.
+
+Les embeddings de segments sont ensuite agrégés au niveau du document,
+soit par moyenne, soit par une moyenne pondérée :
+
+\begin{equation}
+    \mathbf{e}_j^{\text{doc}} = \sum_{k=1}^{n_j} \alpha_{j,k}\,\mathbf{e}_{j,k},
+    \qquad \sum_{k=1}^{n_j} \alpha_{j,k} = 1
+\end{equation}
+
+La moyenne simple ($\alpha_{j,k} = 1/n_j$) sert de référence ; des poids
+fondés sur la pertinence des segments ou sur un mécanisme d'attention ne
+seront retenus que s'ils apportent un gain mesuré. Au niveau de
+l'emprunteur, la représentation $\mathbf{e}_{i,t}$ agrège les documents
+admissibles à la date $t$, en distinguant les documents qui le
+concernent directement de ceux qui décrivent son environnement. Pour
+chaque vecteur, le système enregistre l'identifiant du document et du
+segment, la version du modèle, les paramètres de traitement et les
+métadonnées temporelles.
+
+Les embeddings ne sont pas des indicateurs de risque interprétables : une
+forte similarité entre deux textes signale une proximité de sens dans
+l'espace appris par le modèle, non un même niveau de risque. Leur
+contribution doit être évaluée conjointement avec les signaux
+qualitatifs.
+
+%------------------------------------------------------------------------------
+\section{Extraction des signaux qualitatifs liés au risque de crédit}
+\label{sec:ch4-signaux}
+
+Un signal qualitatif est une information explicite d'un document
+susceptible d'éclairer la situation d'un emprunteur ou de son
+environnement : baisse de rentabilité, tensions de trésorerie, perte de
+clients, contraction sectorielle, hausse des taux. Les signaux sont
+organisés en six catégories, présentées au
+tableau~\ref{tab:categories_signaux_qualitatifs} : financiers,
+opérationnels, commerciaux, sectoriels, macroéconomiques, et
+institutionnels ou réglementaires.
+
+\input{tableaux/categories_signaux_qualitatifs}
+
+Chaque signal est rattaché à l'un de trois \textbf{périmètres} :
+l'emprunteur lui-même, son secteur d'activité ou l'environnement
+macroéconomique. Cette distinction évite d'attribuer à un emprunteur une
+information qui ne concerne que son secteur. Un signal sectoriel ou
+macroéconomique n'est associé à un emprunteur que si son secteur, sa
+zone ou son exposition le justifient.
+
+\paragraph{Procédure d'extraction.}
+Pour chaque segment, le modèle génératif reçoit une consigne précisant
+les catégories recherchées et un format de sortie JSON. Il identifie les
+informations pertinentes, leur attribue une catégorie, un périmètre et
+une polarité, puis restitue pour chacune le passage justificatif. Il doit
+s'appuyer exclusivement sur le texte fourni, signaler l'absence de signal
+plutôt que la combler par des suppositions, et tenir compte des
+négations, des hypothèses et des formulations conditionnelles. Les
+consignes, les paramètres d'inférence (température nulle) et le format
+sont versionnés pour garantir la reproductibilité.
+
+Chaque signal est enregistré avec son identifiant, sa catégorie, une
+description synthétique, sa polarité, son périmètre, l'entité concernée,
+le passage justificatif, la référence du document et du segment, et ses
+repères temporels. Par exemple, le passage fictif « l'entreprise a
+enregistré une diminution de ses commandes et une hausse de ses coûts
+d'approvisionnement, entraînant une pression sur ses marges » donnerait
+trois signaux défavorables : commercial (baisse des commandes),
+opérationnel (hausse des coûts) et financier (pression sur les marges).
+
+\paragraph{Contrôles.}
+Les signaux contradictoires sont conservés avec leurs sources et leurs
+dates plutôt que supprimés arbitrairement. Un échantillon d'extractions
+est vérifié manuellement. Enfin, un éventuel score de confiance produit
+par le modèle n'est pas traité comme une probabilité calibrée sans
+évaluation spécifique.
+
+%------------------------------------------------------------------------------
+\section{Stratégie de quantification et de normalisation des signaux}
+\label{sec:ch4-quantification}
+
+Pour être exploitables par la fusion et par l'agent, les signaux sont
+convertis en variables numériques selon quatre dimensions distinctes
+(tableau~\ref{tab:codage_signaux_qualitatifs}) : la \textbf{polarité}
+(favorable $+1$, neutre $0$, défavorable $-1$, indéterminée codée comme
+valeur manquante avec un indicateur dédié), l'\textbf{intensité} (faible
+$1$, moyenne $2$, forte $3$), la \textbf{pertinence} pour le risque,
+comprise entre $0$ et $1$, et la \textbf{fiabilité} de l'extraction. Ces
+dimensions restent séparées : un signal incertain ne doit pas être
+interprété automatiquement comme un risque élevé.
+
+\input{tableaux/codage_signaux_qualitatifs}
+
+Le $m$-ième signal associé à l'emprunteur $i$ à la date $t$ est ainsi
+représenté par
+$\mathbf{q}_{i,t}^{(m)} = \big(p_{i,t}^{(m)}, s_{i,t}^{(m)}, r_{i,t}^{(m)}, c_{i,t}^{(m)}\big)$.
+Un indicateur synthétique d'orientation peut en être tiré :
+
+\begin{equation}
+    v_{i,t}^{(m)} = p_{i,t}^{(m)} \times s_{i,t}^{(m)} \in \{-3, \ldots, +3\}
+\end{equation}
+
+Ces codages sont des conventions ordinales et non des mesures
+probabilistes : l'écart entre $-1$ et $0$ n'équivaut pas nécessairement à
+l'écart entre $0$ et $+1$, et la quantification n'estime pas une
+probabilité de défaut.
+
+\paragraph{Agrégation.}
+Les signaux sont agrégés par catégorie et par période pour produire un
+vecteur de taille fixe $\mathbf{q}_{i,t} \in \R^{d_q}$ : pour chaque
+catégorie, le nombre de signaux défavorables, la moyenne de $v$ pondérée
+par la pertinence et un indicateur de présence. L'agrégation respecte les
+périmètres : une information macroéconomique n'est combinée aux signaux
+propres à l'emprunteur que si son exposition le justifie.
+
+\paragraph{Normalisation et cas particuliers.}
+Les variables continues sont standardisées ou ramenées à $[0,1]$ par une
+transformation min-max, avec des paramètres estimés sur l'ensemble
+d'apprentissage seulement ; les variables ordinales ne subissent pas
+automatiquement le même traitement. Le codage distingue quatre
+situations qu'il ne faut pas confondre : l'absence de document,
+l'absence de signal dans un document analysé, un signal de polarité
+indéterminée et des signaux contradictoires. La représentation textuelle
+finale combine embeddings et signaux,
+$\mathbf{z}_{i,t} = \text{Combinaison}(\mathbf{e}_{i,t}, \mathbf{q}_{i,t})$,
+avant la fusion avec les variables structurées
+(équation~\ref{eq:ch3-etat-multimodal}).
+
+%------------------------------------------------------------------------------
+\section{Évaluation de la qualité des représentations extraites}
+\label{sec:ch4-evaluation}
+
+Les sorties du LLM ne peuvent pas attester de leur propre exactitude :
+elles sont évaluées par rapport à des références établies
+indépendamment, selon les dimensions du
+tableau~\ref{tab:criteres_evaluation_frozen_llm}.
+
+\input{tableaux/criteres_evaluation_frozen_llm}
+
+\paragraph{Représentations sémantiques.}
+La qualité des embeddings est mesurée par la corrélation entre la
+similarité cosinus et des jugements humains de similarité, par des
+tâches de recherche d'information (précision et rappel parmi les $k$
+premiers résultats, $P@k$ et $R@k$), par l'analyse des regroupements
+thématiques, et par la comparaison des modèles candidats sur un même
+corpus.
+
+\paragraph{Signaux qualitatifs.}
+Les signaux extraits sont comparés à un échantillon annoté manuellement,
+indiquant la présence, la catégorie, la polarité et l'intensité de
+chaque signal. La précision, le rappel et le score $F_1$
+(annexe~\ref{annexe:A-metriques}) sont calculés par catégorie, avec une
+moyenne macro pour ne pas négliger les catégories rares. L'identification
+d'un signal et sa qualification (favorable ou défavorable) sont évaluées
+séparément. L'accord entre annotateurs est mesuré par le kappa de Cohen,
+qui corrige l'accord dû au hasard et renseigne sur la clarté des
+consignes.
+
+\paragraph{Fidélité, robustesse et stabilité.}
+Chaque signal doit être justifié par un passage réellement présent dans
+la source, sans fait, montant ou événement inventé. La robustesse est
+testée par des reformulations, des variations de format et de
+segmentation, des textes ambigus ou contradictoires ; la stabilité, par
+la répétition des extractions dans des conditions d'inférence fixées.
+
+\paragraph{Protocole.}
+Le protocole est défini avant les expérimentations : constitution d'un
+échantillon représentatif, rédaction des consignes d'annotation,
+annotation manuelle, exécution du module, comparaison et calcul des
+métriques, analyse des erreurs, puis comparaison des configurations. Les
+documents issus d'une même source ou décrivant un même événement ne
+doivent pas être répartis entre ensembles de développement et
+d'évaluation, et la contrainte de disponibilité temporelle s'applique
+partout. À l'issue de cette évaluation, chaque type de représentation est
+retenu, ajusté ou écarté.
+
+%------------------------------------------------------------------------------
+\section{Synthèse}
+\label{sec:ch4-synthese}
+
+Le module Frozen LLM transforme les documents en deux types
+d'informations : des embeddings produits par un modèle spécialisé et
+des signaux qualitatifs extraits par un modèle génératif, puis quantifiés
+selon leur polarité, leur intensité, leur pertinence et leur fiabilité.
+Sa conception privilégie la traçabilité (chaque signal est relié à son
+passage source), le respect de la chronologie et une évaluation
+indépendante des sorties. Le module ne prend aucune décision : il enrichit
+l'état de l'emprunteur, que l'agent de renforcement présenté au chapitre
+suivant exploitera pour apprendre une politique de gestion.
